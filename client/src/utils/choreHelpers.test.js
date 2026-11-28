@@ -5,7 +5,7 @@ vi.mock('./timezone.js', () => ({
     getServerTimezoneSync: () => zones.server,
 }));
 
-import { shouldShowChoreToday, convertDaysToCrontab, getDueDateStatus, formatDueDate, hasOutstandingBonusChore, canClaimBonusChore, claimUserIdsToSave, compareByKey, countsTowardDailyBonus, ringsToday, getTransferTargets } from './choreHelpers.js';
+import { shouldShowChoreToday, convertDaysToCrontab, getDueDateStatus, formatDueDate, hasOutstandingBonusChore, canClaimBonusChore, claimUserIdsToSave, compareByKey, countsTowardDailyBonus, ringsToday, getTransferTargets, splitStars } from './choreHelpers.js';
 
 // Issue #241: a follow-up counts toward the daily bonus from the day after it
 // was handed out, as the server's getTodaysRegularChoresForUser does.
@@ -458,5 +458,35 @@ describe('getTransferTargets', () => {
   it('never lists id 0 as a real user, even if the users list contains it', () => {
     const targets = getTransferTargets([{ id: 0, username: 'Bonus' }, ...users], 2, BONUS);
     expect(targets.filter((t) => t.id === 0)).toEqual([{ id: 0, username: BONUS, isBonus: true }]);
+  });
+});
+
+describe('splitStars', () => {
+  it('splits evenly when the total divides', () => {
+    expect(splitStars(10, 2)).toEqual([5, 5]);
+    expect(splitStars(9, 3)).toEqual([3, 3, 3]);
+    expect(splitStars(4, 4)).toEqual([1, 1, 1, 1]);
+  });
+
+  it('gives the leftover Stars one each to the first people', () => {
+    expect(splitStars(7, 2)).toEqual([4, 3]);
+    expect(splitStars(10, 3)).toEqual([4, 3, 3]);
+    expect(splitStars(11, 3)).toEqual([4, 4, 3]);
+    expect(splitStars(1, 2)).toEqual([1, 0]);
+  });
+
+  it('always hands out exactly the total', () => {
+    for (const total of [0, 1, 2, 5, 7, 10, 13]) {
+      for (const count of [1, 2, 3, 4, 5]) {
+        const shares = splitStars(total, count);
+        expect(shares).toHaveLength(count);
+        expect(shares.reduce((sum, share) => sum + share, 0)).toBe(total);
+      }
+    }
+  });
+
+  it('returns no shares without people', () => {
+    expect(splitStars(10, 0)).toEqual([]);
+    expect(splitStars(10, -1)).toEqual([]);
   });
 });

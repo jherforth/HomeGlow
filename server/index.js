@@ -3891,7 +3891,7 @@ fastify.patch('/api/chore-schedules/:id', async (request, reply) => {
       }
     }
 
-    const existingSchedule = db.prepare('SELECT id, chore_id, user_id, crontab, duration, interval, snoozed_until, due_time, expire_minutes, created_at, week_interval, week_anchor FROM chore_schedules WHERE id = ?').get(id);
+    const existingSchedule = db.prepare('SELECT id, chore_id, user_id, crontab, duration, interval, snoozed_until, due_time, expire_minutes, created_at, week_interval, week_anchor, split_group_id FROM chore_schedules WHERE id = ?').get(id);
     if (!existingSchedule) {
       return reply.status(404).send({ error: 'Schedule not found' });
     }
@@ -4069,6 +4069,21 @@ fastify.patch('/api/chore-schedules/:id', async (request, reply) => {
       }
     }
 
+    // Returning one part of a split to the bonus pool returns every
+    // still-open part of that split with it — that is how a split is
+    // undone. The update above already returned this schedule itself;
+    // the rest of its group goes here, and losing a chore re-checks each
+    // holder's daily bonus the same way the reassignment above does.
+    let returnedSplitScheduleIds = [];
+    if (user_id !== undefined && !user_id && existingSchedule.user_id !== null && existingSchedule.split_group_id) {
+      const today = getTodayLocalDateString();
+      const returned = returnSplitGroupToPool(existingSchedule.split_group_id, Number(id), today);
+      returnedSplitScheduleIds = returned.map((row) => row.id);
+      for (const row of returned) {
+        awardDailyRegularBonusIfDue(row.user_id, today);
+      }
+    }
+
     // No longer any-day: its open card goes, rather than staying on as a
     // one-time chore due every day (dropOpenAnyDayCards). Below, the new
     // timing makes its own card if it needs one.
@@ -4104,7 +4119,9 @@ fastify.patch('/api/chore-schedules/:id', async (request, reply) => {
       spawnStickyChildren(getTodayLocalDateString(), [Number(id)]);
     }
 
-    return { success: true };
+    return returnedSplitScheduleIds.length > 0
+      ? { success: true, returnedSplitScheduleIds }
+      : { success: true };
   } catch (error) {
     console.error('Error updating schedule:', error);
     reply.status(500).send({ error: 'Failed to update schedule' });
@@ -4209,6 +4226,180 @@ fastify.post('/api/chore-schedules/:id/claim', async (request, reply) => {
   } catch (error) {
     console.error('Error claiming schedule:', error);
     reply.status(500).send({ error: 'Failed to claim chore' });
+  }
+});
+
+// Splitting a bonus chore's Stars: the base share is the floor of the
+// total over the people, and the leftover Stars go one each to the first
+// people in the order given — 10 over 2 is 5 and 5, 7 over 2 is 4 and 3,
+// 10 over 3 is 4, 3 and 3. The same rule runs in the widget
+// (utils/choreHelpers.js splitStars) so the picker shows exactly what the
+// server will assign.
+function splitStars(total, count) {
+  const base = Math.floor(total / count);
+  const remainder = total % count;
+  return Array.from({ length: count }, (_, i) => base + (i < remainder ? 1 : 0));
+}
+
+// Undoing a split: returning one part of a split to the bonus pool returns
+// every still-open part of that split with it, each as its own pool chore
+// worth its split Stars. A part already completed today stays put — its
+// Stars are already earned and cannot come back. Only the other members
+// are touched here; the schedule the caller is already returning is
+// handled by the PATCH itself.
+function returnSplitGroupToPool(splitGroupId, excludeScheduleId, today) {
+  if (!splitGroupId) return [];
+  const members = db.prepare(`
+    SELECT cs.id, cs.user_id
+    FROM chore_schedules cs
+    WHERE cs.split_group_id = ? AND cs.id != ? AND cs.user_id IS NOT NULL AND cs.visible = 1
+  `).all(splitGroupId, excludeScheduleId);
+  const returned = [];
+  const reset = db.prepare('UPDATE chore_schedules SET user_id = NULL, pool_claimed_on = NULL, transfer_bonus_clams = 0 WHERE id = ?');
+  for (const member of members) {
+    const completed = db.prepare(`
+      SELECT 1 FROM chore_history
+      WHERE chore_schedule_id = ? AND user_id = ? AND date = ? AND kind = 'completion'
+    `).get(member.id, member.user_id, today);
+    if (completed) continue;
+    reset.run(member.id);
+    returned.push({ id: member.id, user_id: member.user_id });
+  }
+  return returned;
+}
+
+// Splitting a bonus chore from the pool among several people. Each person
+// gets their own copy of the chore — same title and description, their
+// share of the Stars on its own chores row — assigned to them, so the
+// existing single-user completion and claim logic applies unchanged. The
+// copies carry the claim marker (pool_claimed_on) and the split marker
+// (split_group_id, one uuid for the whole split), so the nightly cleanup
+// treats them like claimed bonus chores and a transfer of any part back
+// to the pool returns the still-open parts with it. The original pool
+// schedule is deleted; its chores row, now orphaned, is pruned by the
+// nightly cleanup. At least two people are required — one person claiming
+// is the claim route, not a split.
+fastify.post('/api/chore-schedules/:id/split-assign', async (request, reply) => {
+  const { id } = request.params;
+  const userIds = request.body?.userIds;
+  if (!Array.isArray(userIds) || userIds.length < 2) {
+    return reply.status(400).send({ error: 'userIds must list at least two people to split a bonus chore' });
+  }
+  const parsedUserIds = [];
+  for (const raw of userIds) {
+    const parsed = parseInt(raw, 10);
+    if (Number.isNaN(parsed) || parsed <= 0) {
+      return reply.status(400).send({ error: 'userIds must be household user ids' });
+    }
+    if (!parsedUserIds.includes(parsed)) parsedUserIds.push(parsed);
+  }
+  if (parsedUserIds.length < 2) {
+    return reply.status(400).send({ error: 'userIds must list at least two different people to split a bonus chore' });
+  }
+  try {
+    for (const userId of parsedUserIds) {
+      const user = db.prepare('SELECT id FROM users WHERE id = ?').get(userId);
+      if (!user) {
+        return reply.status(404).send({ error: `User not found: ${userId}` });
+      }
+    }
+    const schedule = db.prepare(`
+      SELECT cs.*, c.title, c.description, c.clam_value, c.icon
+      FROM chore_schedules cs JOIN chores c ON cs.chore_id = c.id
+      WHERE cs.id = ?
+    `).get(id);
+    if (!schedule) {
+      return reply.status(404).send({ error: 'Schedule not found' });
+    }
+    // A routine's schedules belong to the routine: assigning one by hand
+    // is refused on PATCH the same way.
+    const owner = routineOwning(schedule.chore_id);
+    if (owner) return refuseRoutineEdit(reply, owner);
+    if (schedule.user_id !== null) {
+      return reply.status(409).send({ error: 'This chore is already assigned' });
+    }
+    if (!schedule.visible) {
+      return reply.status(409).send({ error: 'This chore is not available to split' });
+    }
+    if (!(schedule.clam_value > 0)) {
+      return reply.status(409).send({ error: 'Only bonus chores can be split from the pool' });
+    }
+
+    // One open bonus chore per kid, the same test the claim route runs:
+    // an assigned bonus chore due today that is not completed today blocks
+    // the split for that person, so a second display cannot race past it.
+    const today = getTodayLocalDateString();
+    const now = new Date();
+    for (const userId of parsedUserIds) {
+      const assigned = db.prepare(`
+        SELECT cs.*, c.clam_value
+        FROM chore_schedules cs JOIN chores c ON cs.chore_id = c.id
+        WHERE cs.user_id = ? AND cs.visible = 1 AND c.clam_value > 0
+      `).all(userId);
+      const completedToday = new Set(db.prepare(`
+        SELECT chore_schedule_id FROM chore_history
+        WHERE user_id = ? AND date = ? AND kind = 'completion'
+      `).all(userId, today).map((row) => row.chore_schedule_id));
+      const outstanding = assigned.some((row) => {
+        if (completedToday.has(row.id)) return false;
+        if (row.snoozed_until && new Date(row.snoozed_until) > now) return false;
+        if (!row.crontab) return true;
+        try {
+          return cronFiresOnDate(row.crontab, today);
+        } catch {
+          return false;
+        }
+      });
+      if (outstanding) {
+        const name = db.prepare('SELECT username FROM users WHERE id = ?').get(userId)?.username || userId;
+        return reply.status(409).send({ error: `${name} already has an outstanding bonus chore` });
+      }
+    }
+
+    const amounts = splitStars(schedule.clam_value, parsedUserIds.length);
+    const splitGroupId = crypto.randomUUID();
+    // One copy per person, all or none: a split never leaves half the
+    // family assigned.
+    const createCopies = db.transaction(() => {
+      const createdIds = [];
+      for (let i = 0; i < parsedUserIds.length; i++) {
+        const choreInfo = db.prepare('INSERT INTO chores (title, description, clam_value, icon) VALUES (?, ?, ?, ?)')
+          .run(schedule.title, schedule.description, amounts[i], schedule.icon);
+        const scheduleInfo = db.prepare(`
+          INSERT INTO chore_schedules
+            (chore_id, user_id, crontab, duration, visible, interval, parent_schedule_id,
+             due_time, sound, sound_enabled, reminder_interval_minutes, due_date,
+             transferable, can_snooze, snoozed_until, expire_minutes, pool_claimed_on, split_group_id)
+          VALUES (?, ?, ?, ?, 1, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `).run(
+          choreInfo.lastInsertRowid, parsedUserIds[i], schedule.crontab, schedule.duration,
+          schedule.interval, schedule.due_time, schedule.sound, schedule.sound_enabled,
+          schedule.reminder_interval_minutes, schedule.due_date, schedule.transferable,
+          schedule.can_snooze, schedule.snoozed_until, schedule.expire_minutes,
+          today, splitGroupId
+        );
+        createdIds.push(scheduleInfo.lastInsertRowid);
+      }
+      db.prepare('DELETE FROM chore_schedules WHERE id = ?').run(id);
+      return createdIds;
+    });
+    const createdIds = createCopies();
+    // Splitting assigns someone's set the same way claiming does: the
+    // daily "all regular chores done" bonus is re-checked for each new
+    // owner, as the claim route does.
+    for (const userId of parsedUserIds) {
+      awardDailyRegularBonusIfDue(userId, today);
+    }
+    const created = db.prepare(`
+      SELECT cs.*, c.title, c.description, c.clam_value, c.icon
+      FROM chore_schedules cs JOIN chores c ON cs.chore_id = c.id
+      WHERE cs.id IN (${createdIds.map(() => '?').join(',')})
+    `).all(...createdIds);
+    const byId = new Map(created.map((row) => [row.id, row]));
+    return { success: true, splitGroupId, schedules: createdIds.map((createdId) => byId.get(createdId)) };
+  } catch (error) {
+    console.error('Error splitting schedule:', error);
+    reply.status(500).send({ error: 'Failed to split bonus chore' });
   }
 });
 

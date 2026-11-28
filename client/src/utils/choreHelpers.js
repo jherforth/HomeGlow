@@ -98,6 +98,21 @@ export function claimUserIdsToSave(picked, people, { bonus, nobody }) {
   return picked;
 }
 
+/**
+ * Splitting a bonus chore's Stars among `count` people: the base share is
+ * the floor of the total over the people, and the leftover Stars go one
+ * each to the first people in the order given — 10 over 2 is [5, 5], 7
+ * over 2 is [4, 3], 10 over 3 is [4, 3, 3]. The server runs the same
+ * rule (index.js splitStars), so the picker shows exactly what the
+ * split will assign. Returns one amount per person, in selection order.
+ */
+export function splitStars(total, count) {
+  if (!Number.isInteger(count) || count < 1) return [];
+  const base = Math.floor(total / count);
+  const remainder = total % count;
+  return Array.from({ length: count }, (_, i) => base + (i < remainder ? 1 : 0));
+}
+
 export function getTodayDateString() {
   const tz = getServerTimezoneSync();
   const today = new Date();

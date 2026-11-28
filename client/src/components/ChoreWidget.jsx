@@ -41,7 +41,8 @@ import { API_BASE_URL } from '../utils/apiConfig.js';
 import { pinErrorText } from '../utils/pinErrors.js';
 import { getDeviceApiBase } from '../utils/deviceName.js';
 import { fetchPinRemembered, setPinRemembered, shouldPromptForPin } from '../utils/adminPinDevice.js';
-import { shouldShowChoreToday, getTodayDateString, getDueDateStatus, formatDueDate, hasOutstandingBonusChore, canClaimBonusChore, countsTowardDailyBonus, getTransferTargets } from '../utils/choreHelpers.js';
+import { shouldShowChoreToday, getTodayDateString, getDueDateStatus, formatDueDate, hasOutstandingBonusChore, canClaimBonusChore, countsTowardDailyBonus, getTransferTargets, splitStars } from '../utils/choreHelpers.js';
+import { createPressHold } from '../utils/pressHold.js';
 import { filterVisibleUsers, toggleHiddenUserId, pruneHiddenUserIds } from '../utils/choreUserVisibility.js';
 import { isControlHidden } from '../utils/displayControls.js';
 import { subscribePluginEvents } from '../utils/pluginEventBridge.js';
@@ -172,6 +173,13 @@ const ChoreWidget = ({ refreshNonce = 0, hiddenControls = [] }) => {
   // Long-press / right-click chore menu and its follow-up dialogs (issue #122).
   const [choreMenu, setChoreMenu] = useState({ position: null, schedule: null });
   const [transferDialog, setTransferDialog] = useState({ open: false, schedule: null, targetUserId: null, mode: 'keep', bonus: 1 });
+  // Splitting a bonus chore's Stars among several people: long-press a
+  // bonus card to open the picker, pick at least two people, and each gets
+  // their share. `result` holds the confirmed split to show in the dialog.
+  const [splitDialog, setSplitDialog] = useState({ open: false, schedule: null, userIds: [], result: null });
+  const splitPressHoldRef = useRef(null);
+  const splitHoldFiredRef = useRef(false);
+  const splitDialogOpenedAtRef = useRef(0);
   const [columnsRef, columnsFadeSx] = useEdgeFade();
   const [snoozeDialog, setSnoozeDialog] = useState({ open: false, schedule: null, until: '' });
   const [historyDialog, setHistoryDialog] = useState({ open: false, schedule: null });
@@ -817,6 +825,51 @@ const ChoreWidget = ({ refreshNonce = 0, hiddenControls = [] }) => {
     }
   };
 
+  // ---- Splitting a bonus chore's Stars ------------------------------------
+  // Long-press a bonus card (or right-click it) to open the picker: tick
+  // the people sharing the chore and each gets their share, the leftover
+  // Stars going one each to the first people picked. Confirming posts to
+  // the split route, which hands each person their own copy and consumes
+  // the pool chore. The result stays in the dialog — there is no toast
+  // system on the dashboard — until Done closes it.
+  const openSplitDialog = (schedule) => {
+    if (!schedule) return;
+    splitDialogOpenedAtRef.current = Date.now();
+    setSplitDialog((prev) => (prev.open ? prev : { open: true, schedule, userIds: [], result: null }));
+  };
+
+  const closeSplitDialog = () => setSplitDialog({ open: false, schedule: null, userIds: [], result: null });
+
+  const toggleBonusSplitUser = (userId) => {
+    setSplitDialog((prev) => ({
+      ...prev,
+      userIds: prev.userIds.includes(userId)
+        ? prev.userIds.filter((id) => id !== userId)
+        : [...prev.userIds, userId],
+    }));
+  };
+
+  const confirmSplit = async () => {
+    const { schedule, userIds } = splitDialog;
+    if (!schedule || userIds.length < 2) return;
+    try {
+      setIsLoading(true);
+      const response = await axios.post(`${API_BASE_URL}/api/chore-schedules/${schedule.id}/split-assign`, { userIds });
+      const created = response.data?.schedules || [];
+      await fetchData();
+      const parts = created.map((row) => ({
+        username: users.find((u) => u.id === row.user_id)?.username || '?',
+        stars: row.clam_value,
+      }));
+      setSplitDialog((prev) => ({ ...prev, result: { total: schedule.clam_value, parts } }));
+    } catch (error) {
+      console.error('Error splitting bonus chore:', error);
+      alert(error.response?.data?.error || t('chores:bonus.splitFailed'));
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const reassignChore = async (scheduleId, newUserId, extraFields = {}) => {
     const schedule = schedules.find(s => s.id === scheduleId);
     if (!schedule || schedule.user_id === newUserId) {
@@ -922,6 +975,61 @@ const ChoreWidget = ({ refreshNonce = 0, hiddenControls = [] }) => {
       event.preventDefault();
       event.stopPropagation();
       longPressFiredRef.current = false;
+    }
+  };
+
+  // ---- Press-and-hold on a bonus card: the split picker -------------------
+  // The chore menu's timer is touch-only (mouse users right-click); a
+  // bonus card's hold works for touch and mouse alike, so a desktop hold
+  // reaches the same picker. The pressHold util (utils/pressHold.js)
+  // cancels on a slide, and the release after a hold is swallowed below
+  // so it cannot also claim the chore.
+  const getSplitPressHold = () => {
+    if (!splitPressHoldRef.current) {
+      splitPressHoldRef.current = createPressHold({
+        onHold: (schedule) => {
+          splitHoldFiredRef.current = true;
+          openSplitDialog(schedule);
+        },
+      });
+    }
+    return splitPressHoldRef.current;
+  };
+
+  const handleBonusCardPointerDown = (event, schedule) => {
+    splitHoldFiredRef.current = false;
+    getSplitPressHold().down(event.clientX, event.clientY, schedule);
+  };
+
+  const handleBonusCardPointerMove = (event) => {
+    getSplitPressHold().move(event.clientX, event.clientY);
+  };
+
+  const handleBonusCardPointerEnd = () => {
+    getSplitPressHold().up();
+  };
+
+  const handleBonusCardPointerCancel = () => {
+    getSplitPressHold().cancel();
+  };
+
+  const handleBonusCardContextMenu = (event, schedule) => {
+    // Always suppress the native browser menu on bonus cards so right-click
+    // (and Android long-press) opens the split picker instead. A
+    // long-press-generated contextmenu (button 0) follows the hold that
+    // already opened the picker; the open guard in openSplitDialog drops it.
+    event.preventDefault();
+    if (event.button !== 2) {
+      splitHoldFiredRef.current = true;
+    }
+    openSplitDialog(schedule);
+  };
+
+  const handleBonusCardClickCapture = (event) => {
+    if (splitHoldFiredRef.current) {
+      event.preventDefault();
+      event.stopPropagation();
+      splitHoldFiredRef.current = false;
     }
   };
 
@@ -1706,12 +1814,23 @@ const ChoreWidget = ({ refreshNonce = 0, hiddenControls = [] }) => {
                     availableBonusChores.map(schedule => (
                       <Box
                         key={schedule.id}
+                        onContextMenu={(e) => handleBonusCardContextMenu(e, schedule)}
+                        onPointerDown={(e) => handleBonusCardPointerDown(e, schedule)}
+                        onPointerMove={handleBonusCardPointerMove}
+                        onPointerUp={handleBonusCardPointerEnd}
+                        onPointerLeave={handleBonusCardPointerCancel}
+                        onPointerCancel={handleBonusCardPointerCancel}
+                        onClickCapture={handleBonusCardClickCapture}
                         sx={{
                           p: 1,
                           border: '1px solid var(--accent)',
                           borderRadius: 'var(--hg-radius-sm)',
                           mb: 1,
-                          bgcolor: 'rgba(var(--accent-rgb), 0.1)'
+                          bgcolor: 'rgba(var(--accent-rgb), 0.1)',
+                          // Keep a hold from triggering text selection / iOS callout.
+                          userSelect: 'none',
+                          WebkitUserSelect: 'none',
+                          WebkitTouchCallout: 'none'
                         }}
                       >
                         <Typography variant="subtitle2">
@@ -2179,6 +2298,92 @@ const ChoreWidget = ({ refreshNonce = 0, hiddenControls = [] }) => {
             <Button variant="contained" disabled={transferDialog.targetUserId === null || transferDialog.targetUserId === undefined} onClick={confirmTransfer}>
               {t('chores:transfer.confirm')}
             </Button>
+          </DialogActions>
+        </Dialog>
+
+        {/* Split a bonus chore's Stars among several people */}
+        <Dialog
+          open={splitDialog.open}
+          onClose={(event, reason) => {
+            // A hold opens the picker while the finger is still down; the
+            // release fires a click that lands on the backdrop and would
+            // close it instantly. Ignore backdrop clicks right after opening.
+            if (reason === 'backdropClick' && Date.now() - splitDialogOpenedAtRef.current < 700) {
+              return;
+            }
+            closeSplitDialog();
+          }}
+          maxWidth="xs"
+          fullWidth
+        >
+          <DialogTitle>
+            {splitDialog.result
+              ? t('chores:bonus.splitDone', { total: splitDialog.result.total })
+              : t('chores:bonus.splitTitle', { title: splitDialog.schedule?.title })}
+          </DialogTitle>
+          <DialogContent>
+            {splitDialog.result ? (
+              <>
+                <List dense>
+                  {splitDialog.result.parts.map((part, index) => (
+                    <ListItem key={index}>
+                      <ListItemText
+                        primary={part.username}
+                        secondary={t('common:points.amount', { amount: part.stars })}
+                      />
+                    </ListItem>
+                  ))}
+                </List>
+                <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+                  {t('chores:bonus.splitUndoHint')}
+                </Typography>
+              </>
+            ) : (
+              <>
+                <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+                  {t('chores:bonus.splitHint')}
+                </Typography>
+                <List dense>
+                  {users.map((user) => {
+                    const selectedIndex = splitDialog.userIds.indexOf(user.id);
+                    const selected = selectedIndex !== -1;
+                    const shares = splitStars(splitDialog.schedule?.clam_value || 0, splitDialog.userIds.length);
+                    const share = selected ? shares[selectedIndex] : null;
+                    return (
+                      <ListItemButton key={user.id} selected={selected} onClick={() => toggleBonusSplitUser(user.id)}>
+                        <ListItemAvatar>
+                          <Avatar sx={{ width: 32, height: 32, bgcolor: 'var(--accent)' }}>
+                            {user.username?.charAt(0).toUpperCase()}
+                          </Avatar>
+                        </ListItemAvatar>
+                        <ListItemText
+                          primary={user.username}
+                          secondary={selected ? t('common:points.amount', { amount: share }) : null}
+                        />
+                        <Checkbox checked={selected} tabIndex={-1} disableRipple edge="end" inputProps={{ readOnly: true }} />
+                      </ListItemButton>
+                    );
+                  })}
+                </List>
+                <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+                  {splitDialog.userIds.length < 2
+                    ? t('chores:bonus.splitNeedTwo')
+                    : t('chores:bonus.splitPreview', { total: splitDialog.schedule?.clam_value || 0, count: splitDialog.userIds.length })}
+                </Typography>
+              </>
+            )}
+          </DialogContent>
+          <DialogActions>
+            {splitDialog.result ? (
+              <Button variant="contained" onClick={closeSplitDialog}>{t('common:actions.close')}</Button>
+            ) : (
+              <>
+                <Button onClick={closeSplitDialog}>{t('common:actions.cancel')}</Button>
+                <Button variant="contained" disabled={splitDialog.userIds.length < 2} onClick={confirmSplit}>
+                  {t('chores:bonus.splitConfirm')}
+                </Button>
+              </>
+            )}
           </DialogActions>
         </Dialog>
 

@@ -46,4 +46,5 @@ module.exports = [
   { schemaId: 43, migrationPath: './migrations/schema43-pluginPermissionGrants', },
   { schemaId: 44, migrationPath: './migrations/schema44-choreClaimUsers', },
   { schemaId: 45, migrationPath: './migrations/schema45-weekRhythm', },
+  { schemaId: 46, migrationPath: './migrations/schema46-splitGroupId', },
 ];
