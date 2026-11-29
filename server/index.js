@@ -2674,17 +2674,25 @@ async function dailyBackgroundProcessing() {
       prunedSchedules: schedulesToPrune,
     }
 
-    // We should also delete chores that have no schedules to avoid clutter
-    const choresToPrune = db.prepare(`
+    // A finished one-time chore takes its definition with it, so the chore
+    // list doesn't fill with chores that were done once (#41). Only those:
+    // a chore whose last schedule was pruned just now, above. A chore with no
+    // schedules is otherwise ordinary (made and not scheduled yet, or its
+    // schedule deleted), and some are used without one: a follow-up
+    // target, handed out by its rule, and a routine's chore, whose schedules
+    // come and go with calendar events. Deleting a routine's chore deletes
+    // the routine (ON DELETE CASCADE), and a follow-up target its rule, so
+    // neither is pruned even after its one-time card was.
+    const prunedChoreIds = [...new Set(schedulesToPrune.map((schedule) => schedule.chore_id))];
+    const choresToPrune = prunedChoreIds.length === 0 ? [] : db.prepare(`
       SELECT c.id, c.title
       FROM chores c
-      WHERE NOT EXISTS (
-          SELECT 1
-          FROM chore_schedules cs
-          WHERE cs.chore_id = c.id
-      );
-    `).all();
-    console.log(`Found ${choresToPrune.length} orphaned chores to prune`);
+      WHERE c.id IN (${prunedChoreIds.map(() => '?').join(',')})
+        AND NOT EXISTS (SELECT 1 FROM chore_schedules cs WHERE cs.chore_id = c.id)
+        AND NOT EXISTS (SELECT 1 FROM chore_followups f WHERE f.followup_chore_id = c.id)
+        AND NOT EXISTS (SELECT 1 FROM routines r WHERE r.chore_id = c.id);
+    `).all(...prunedChoreIds);
+    console.log(`Found ${choresToPrune.length} finished one-time chores to prune`);
 
     let prunedChoreCount = 0;
     for (const chore of choresToPrune) {
