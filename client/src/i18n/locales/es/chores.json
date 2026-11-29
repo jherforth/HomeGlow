@@ -116,7 +116,7 @@
     "splitConfirm": "Dividir",
     "splitFailed": "No se pudo dividir la tarea extra",
     "splitDone": "Dividido: {{total}} {{pointsIcon}}",
-    "splitUndoHint": "Para deshacer una división, transfiere cualquier parte de vuelta al panel de tareas extra: todas las partes que sigan abiertas vuelven con ella."
+    "splitUndoHint": "Para deshacer una división, transfiere la tarea de vuelta al panel de tareas extra: toda la división vuelve, y las partes ya marcadas quedan ganadas."
   },
   "transfer": {
     "menuItem": "Transferir tarea",

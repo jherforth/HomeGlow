@@ -42,7 +42,7 @@ import { API_BASE_URL } from '../utils/apiConfig.js';
 import { pinErrorText } from '../utils/pinErrors.js';
 import { getDeviceApiBase } from '../utils/deviceName.js';
 import { fetchPinRemembered, setPinRemembered, shouldPromptForPin } from '../utils/adminPinDevice.js';
-import { shouldShowChoreToday, getTodayDateString, getDueDateStatus, formatDueDate, hasOutstandingBonusChore, canClaimBonusChore, countsTowardDailyBonus, getTransferTargets, splitStars } from '../utils/choreHelpers.js';
+import { shouldShowChoreToday, getTodayDateString, getDueDateStatus, formatDueDate, hasOutstandingBonusChore, canClaimBonusChore, countsTowardDailyBonus, getTransferTargets, splitStars, splitShareFor, isSplitSchedule } from '../utils/choreHelpers.js';
 import { createPressHold } from '../utils/pressHold.js';
 import { filterVisibleUsers, toggleHiddenUserId, pruneHiddenUserIds } from '../utils/choreUserVisibility.js';
 import { isControlHidden } from '../utils/displayControls.js';
@@ -213,6 +213,7 @@ const ChoreWidget = ({ refreshNonce = 0, hiddenControls = [] }) => {
   // at all.
   const hideAddChore = isControlHidden(hiddenControls, 'core:addChore');
   const hideTransferChore = isControlHidden(hiddenControls, 'core:transferChore');
+  const hideSplitChore = isControlHidden(hiddenControls, 'core:splitChore');
   const hideSnoozeChore = isControlHidden(hiddenControls, 'core:snoozeChore');
   const hidePrizeApproval = isControlHidden(hiddenControls, 'core:prizeApproval');
   const hideQuickSpend = isControlHidden(hiddenControls, 'core:quickSpend');
@@ -230,6 +231,9 @@ const ChoreWidget = ({ refreshNonce = 0, hiddenControls = [] }) => {
     if (hideTransferChore) {
       setTransferDialog((prev) => (prev.open ? { ...prev, open: false } : prev));
     }
+    if (hideSplitChore) {
+      setSplitDialog((prev) => (prev.open ? { ...prev, open: false } : prev));
+    }
     if (hideSnoozeChore) {
       setSnoozeDialog((prev) => (prev.open ? { ...prev, open: false } : prev));
     }
@@ -241,7 +245,7 @@ const ChoreWidget = ({ refreshNonce = 0, hiddenControls = [] }) => {
     if (hideTransferChore && hideSnoozeChore) {
       setChoreMenu((prev) => (prev.position ? { position: null, schedule: null } : prev));
     }
-  }, [hideAddChore, hideTransferChore, hideSnoozeChore, hideQuickSpend]);
+  }, [hideAddChore, hideTransferChore, hideSplitChore, hideSnoozeChore, hideQuickSpend]);
 
   useEffect(() => {
     fetchData();
@@ -750,14 +754,18 @@ const ChoreWidget = ({ refreshNonce = 0, hiddenControls = [] }) => {
     }
     // A tap already in flight for this chore: ignore the second one rather
     // than POSTing twice (the second would 409 and snap the row back).
-    if (pendingToggles[schedule.id] !== undefined) return;
+    // A split schedule shows in several columns at once: one person's tap
+    // must not block another's, so the in-flight tap is keyed by schedule
+    // AND person.
+    const pendingKey = `${schedule.id}:${schedule.user_id}`;
+    if (pendingToggles[pendingKey] !== undefined) return;
     const today = getTodayDateString();
     // Flip the row now; the server round-trip happens behind it. No
     // full-screen spinner: a checkbox tap should never block the widget.
-    setPendingToggles((prev) => ({ ...prev, [schedule.id]: !isCompleted }));
+    setPendingToggles((prev) => ({ ...prev, [pendingKey]: !isCompleted }));
     const clearPending = () => setPendingToggles((prev) => {
       const next = { ...prev };
-      delete next[schedule.id];
+      delete next[pendingKey];
       return next;
     });
     try {
@@ -830,11 +838,12 @@ const ChoreWidget = ({ refreshNonce = 0, hiddenControls = [] }) => {
   // Long-press a bonus card (or right-click it) to open the picker: tick
   // the people sharing the chore and each gets their share, the leftover
   // Stars going one each to the first people picked. Confirming posts to
-  // the split route, which hands each person their own copy and consumes
-  // the pool chore. The result stays in the dialog — there is no toast
-  // system on the dashboard — until Done closes it.
+  // the split route, which keeps the one pool schedule and records the
+  // split on it — the card then shows in each person's column, and each
+  // person ticks their own share. The result stays in the dialog — there
+  // is no toast system on the dashboard — until Done closes it.
   const openSplitDialog = (schedule) => {
-    if (!schedule) return;
+    if (!schedule || hideSplitChore) return;
     splitDialogOpenedAtRef.current = Date.now();
     setSplitDialog((prev) => (prev.open ? prev : { open: true, schedule, userIds: [], result: null }));
   };
@@ -856,11 +865,16 @@ const ChoreWidget = ({ refreshNonce = 0, hiddenControls = [] }) => {
     try {
       setIsLoading(true);
       const response = await axios.post(`${API_BASE_URL}/api/chore-schedules/${schedule.id}/split-assign`, { userIds });
-      const created = response.data?.schedules || [];
+      const updated = response.data?.schedule;
       await fetchData();
-      const parts = created.map((row) => ({
-        username: users.find((u) => u.id === row.user_id)?.username || '?',
-        stars: row.clam_value,
+      // The split rides on the one schedule: read the shares back from it
+      // rather than assuming the picker preview, so the dialog shows
+      // exactly what the server recorded.
+      const ids = updated?.split_user_ids || userIds;
+      const shares = updated?.split_shares || splitStars(schedule.clam_value, userIds.length);
+      const parts = ids.map((id, index) => ({
+        username: users.find((u) => u.id === id)?.username || '?',
+        stars: shares[index],
       }));
       setSplitDialog((prev) => ({ ...prev, result: { total: schedule.clam_value, parts } }));
     } catch (error) {
@@ -998,6 +1012,7 @@ const ChoreWidget = ({ refreshNonce = 0, hiddenControls = [] }) => {
   };
 
   const handleBonusCardPointerDown = (event, schedule) => {
+    if (hideSplitChore) return;
     splitHoldFiredRef.current = false;
     getSplitPressHold().down(event.clientX, event.clientY, schedule);
   };
@@ -1015,6 +1030,9 @@ const ChoreWidget = ({ refreshNonce = 0, hiddenControls = [] }) => {
   };
 
   const handleBonusCardContextMenu = (event, schedule) => {
+    // Hidden means NOT RENDERED: the hold never starts, and right-click
+    // falls through to the native menu instead of opening the picker.
+    if (hideSplitChore) return;
     // Always suppress the native browser menu on bonus cards so right-click
     // (and Android long-press) opens the split picker instead. A
     // long-press-generated contextmenu (button 0) follows the hold that
@@ -1206,13 +1224,16 @@ const ChoreWidget = ({ refreshNonce = 0, hiddenControls = [] }) => {
   const getUserChoresForToday = (userId) => {
     return schedules
       .filter(schedule => {
-        if (schedule.user_id !== userId) return false;
+        // A split schedule shows in every selected person's column: the
+        // card is the same chore, stamped below with this person's share.
+        const splitShare = splitShareFor(schedule, userId);
+        if (schedule.user_id !== userId && splitShare === null) return false;
         if (!schedule.visible) return false;
         return shouldShowChoreToday(schedule);
       })
       .map(schedule => {
         const today = getTodayDateString();
-        const pending = pendingToggles[schedule.id];
+        const pending = pendingToggles[`${schedule.id}:${userId}`];
         const completed = pending !== undefined
           ? pending
           : history.some(h =>
@@ -1221,8 +1242,14 @@ const ChoreWidget = ({ refreshNonce = 0, hiddenControls = [] }) => {
             h.date === today
           );
 
+        // A split card belongs to this column's person: ticking it is
+        // theirs, and the Stars shown are their share — the chore's full
+        // Stars stay on the pool card only.
+        const splitShare = splitShareFor(schedule, userId);
         return {
           ...schedule,
+          user_id: userId,
+          ...(splitShare !== null ? { split_share: splitShare } : {}),
           completed,
           pending: pending !== undefined,
           id: schedule.id
@@ -1235,7 +1262,9 @@ const ChoreWidget = ({ refreshNonce = 0, hiddenControls = [] }) => {
   };
 
   const getAvailableBonusChores = () => {
-    return getBonusChores().filter(schedule => schedule.user_id === null || schedule.user_id === 0);
+    // A split chore is no longer in the pool: it is already claimed, one
+    // share per person, and shows in each person's column instead.
+    return getBonusChores().filter(schedule => (schedule.user_id === null || schedule.user_id === 0) && !isSplitSchedule(schedule));
   };
 
   // `size` and `badge`: the column header draws a smaller avatar and shows the
@@ -1452,7 +1481,7 @@ const ChoreWidget = ({ refreshNonce = 0, hiddenControls = [] }) => {
                 chips: the title stays the loudest thing in the row. */}
             {schedule.clam_value > 0 && (
               <Box component="span" sx={{ ml: 0.75, fontSize: '0.8rem', fontWeight: 700, color: 'var(--accent)', whiteSpace: 'nowrap' }}>
-                {t('common:points.gain', { amount: schedule.clam_value })}
+                {t('common:points.gain', { amount: schedule.split_share ?? schedule.clam_value })}
               </Box>
             )}
             {timeText && (expired ? (
@@ -2345,13 +2374,25 @@ const ChoreWidget = ({ refreshNonce = 0, hiddenControls = [] }) => {
                   {t('chores:bonus.splitHint')}
                 </Typography>
                 <List dense>
-                  {users.map((user) => {
+                  {/* Only the people it is offered to (issue #403): the
+                      server refuses anyone else with CHORE_NOT_OFFERED, so
+                      they are left out here rather than shown and refused. */}
+                  {users.filter((user) => canClaimBonusChore(splitDialog.schedule, user.id)).map((user) => {
                     const selectedIndex = splitDialog.userIds.indexOf(user.id);
                     const selected = selectedIndex !== -1;
                     const shares = splitStars(splitDialog.schedule?.clam_value || 0, splitDialog.userIds.length);
                     const share = selected ? shares[selectedIndex] : null;
+                    // A share of 0 Stars is not a bonus chore: no more picks
+                    // once the people count reaches the Stars, so the
+                    // server's 0-Star refusal is never the first thing a
+                    // picker sees.
+                    const atCap = !selected && splitDialog.userIds.length >= (splitDialog.schedule?.clam_value || 0);
+                    // Someone holding an open bonus chore cannot take
+                    // another one — the server refuses them the same way.
+                    const alreadyHasBonus = !selected && hasOutstandingBonusChore(schedules, history, user.id, getTodayDateString());
+                    const disabled = atCap || alreadyHasBonus;
                     return (
-                      <ListItemButton key={user.id} selected={selected} onClick={() => toggleBonusSplitUser(user.id)}>
+                      <ListItemButton key={user.id} selected={selected} disabled={disabled} onClick={() => toggleBonusSplitUser(user.id)}>
                         <ListItemAvatar>
                           <Avatar sx={{ width: 32, height: 32, bgcolor: 'var(--accent)' }}>
                             {user.username?.charAt(0).toUpperCase()}
@@ -2359,7 +2400,9 @@ const ChoreWidget = ({ refreshNonce = 0, hiddenControls = [] }) => {
                         </ListItemAvatar>
                         <ListItemText
                           primary={user.username}
-                          secondary={selected ? t('common:points.amount', { amount: share }) : null}
+                          secondary={selected
+                            ? t('common:points.amount', { amount: share })
+                            : alreadyHasBonus ? t('chores:bonus.alreadyHasBonus') : null}
                         />
                         <Checkbox checked={selected} tabIndex={-1} disableRipple edge="end" inputProps={{ readOnly: true }} />
                       </ListItemButton>

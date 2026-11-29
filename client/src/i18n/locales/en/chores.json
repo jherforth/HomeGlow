@@ -116,7 +116,7 @@
     "splitConfirm": "Split",
     "splitFailed": "Failed to split bonus chore",
     "splitDone": "Split {{total}} {{pointsIcon}}",
-    "splitUndoHint": "To undo a split, transfer any part back to the bonus pool — every part that is still open comes back with it."
+    "splitUndoHint": "To undo a split, transfer the chore back to the bonus pool — the whole split comes back, and any share already ticked stays earned."
   },
   "transfer": {
     "menuItem": "Transfer chore",

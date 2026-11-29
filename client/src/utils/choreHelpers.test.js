@@ -5,7 +5,7 @@ vi.mock('./timezone.js', () => ({
     getServerTimezoneSync: () => zones.server,
 }));
 
-import { shouldShowChoreToday, convertDaysToCrontab, getDueDateStatus, formatDueDate, hasOutstandingBonusChore, canClaimBonusChore, claimUserIdsToSave, compareByKey, countsTowardDailyBonus, ringsToday, getTransferTargets, splitStars } from './choreHelpers.js';
+import { shouldShowChoreToday, convertDaysToCrontab, getDueDateStatus, formatDueDate, hasOutstandingBonusChore, canClaimBonusChore, claimUserIdsToSave, compareByKey, countsTowardDailyBonus, ringsToday, getTransferTargets, splitStars, parseSplitUserIds, parseSplitShares, isSplitSchedule, splitShareFor } from './choreHelpers.js';
 
 // Issue #241: a follow-up counts toward the daily bonus from the day after it
 // was handed out, as the server's getTodaysRegularChoresForUser does.
@@ -264,6 +264,76 @@ describe('hasOutstandingBonusChore', () => {
 
     it('treats a one-off schedule with no crontab as due today', () => {
         expect(hasOutstandingBonusChore([bonus(41, null)], [], 4, TODAY)).toBe(true);
+    });
+
+    it('blocks on a split share open today', () => {
+        // A split schedule is unassigned, but the person in it is holding
+        // a share until they tick it.
+        const split = { id: 50, user_id: null, visible: 1, clam_value: 6, crontab: null, split_user_ids: [4, 3], split_shares: [3, 3] };
+        expect(hasOutstandingBonusChore([split], [], 4, TODAY)).toBe(true);
+    });
+
+    it('does not block once the person ticked their split share', () => {
+        const split = { id: 50, user_id: null, visible: 1, clam_value: 6, crontab: null, split_user_ids: [4, 3], split_shares: [3, 3] };
+        expect(hasOutstandingBonusChore([split], [done(50)], 4, TODAY)).toBe(false);
+    });
+
+    it('does not block a person who is not in the split', () => {
+        const split = { id: 50, user_id: null, visible: 1, clam_value: 6, crontab: null, split_user_ids: [3, 2], split_shares: [3, 3] };
+        expect(hasOutstandingBonusChore([split], [], 4, TODAY)).toBe(false);
+    });
+});
+
+describe('split helpers', () => {
+    const split = (userIds, shares) => ({ id: 50, user_id: null, visible: 1, clam_value: 6, crontab: null, split_user_ids: userIds, split_shares: shares });
+
+    it('parses split user ids from an array or a JSON string', () => {
+        expect(parseSplitUserIds([4, 3])).toEqual([4, 3]);
+        expect(parseSplitUserIds('[4, 3]')).toEqual([4, 3]);
+        expect(parseSplitUserIds(null)).toBeNull();
+        expect(parseSplitUserIds(undefined)).toBeNull();
+        expect(parseSplitUserIds('')).toBeNull();
+        expect(parseSplitUserIds('not json')).toBeNull();
+        expect(parseSplitUserIds(4)).toBeNull();
+        expect(parseSplitUserIds([])).toBeNull();
+    });
+
+    it('drops bad ids and dedupes, and gives up when none are left', () => {
+        expect(parseSplitUserIds([4, 'x', 0, -1, 4, 3])).toEqual([4, 3]);
+        expect(parseSplitUserIds(['x', 0])).toBeNull();
+    });
+
+    it('parses split shares from an array or a JSON string', () => {
+        expect(parseSplitShares([4, 3])).toEqual([4, 3]);
+        expect(parseSplitShares('[4, 3]')).toEqual([4, 3]);
+        expect(parseSplitShares(null)).toBeNull();
+        expect(parseSplitShares('not json')).toBeNull();
+    });
+
+    it('refuses shares with a bad entry rather than misaligning them', () => {
+        expect(parseSplitShares([4, 'x'])).toBeNull();
+        expect(parseSplitShares([4, -1])).toBeNull();
+    });
+
+    it('recognises a split schedule and nothing else', () => {
+        expect(isSplitSchedule(split([4, 3], [3, 3]))).toBe(true);
+        expect(isSplitSchedule(split('[4, 3]', '[3, 3]'))).toBe(true);
+        expect(isSplitSchedule({ ...split([4, 3], [3, 3]), split_user_ids: null })).toBe(false);
+        expect(isSplitSchedule({ id: 1, user_id: 4 })).toBe(false);
+        expect(isSplitSchedule(null)).toBe(false);
+    });
+
+    it('hands each person their own share', () => {
+        const schedule = split([4, 3], [4, 3]);
+        expect(splitShareFor(schedule, 4)).toBe(4);
+        expect(splitShareFor(schedule, 3)).toBe(3);
+        expect(splitShareFor(schedule, 2)).toBeNull();
+        expect(splitShareFor({ ...schedule, split_user_ids: null }, 4)).toBeNull();
+    });
+
+    it('refuses a share when the lists do not line up', () => {
+        expect(splitShareFor(split([4, 3], [4]), 4)).toBeNull();
+        expect(splitShareFor(split([4, 3], [4, 'x']), 4)).toBeNull();
     });
 });
 

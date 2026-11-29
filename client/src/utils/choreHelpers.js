@@ -62,12 +62,60 @@ export function ringsToday(schedule, today = getTodayDateString()) {
 
 export function hasOutstandingBonusChore(schedules, history, userId, today) {
   return schedules
-    .filter((schedule) => schedule.user_id === userId
-      && (schedule.clam_value || 0) > 0
-      && shouldShowChoreToday(schedule, today))
+    .filter((schedule) => {
+      // A split share open today counts the same as an assigned bonus
+      // chore: the person is holding it until they tick their own share.
+      const inSplit = isSplitSchedule(schedule) && parseSplitUserIds(schedule.split_user_ids)?.includes(Number(userId));
+      return (schedule.user_id === userId || inSplit)
+        && (schedule.clam_value || 0) > 0
+        && shouldShowChoreToday(schedule, today);
+    })
     .some((schedule) => !history.some((entry) => entry.chore_schedule_id === schedule.id
       && entry.user_id === userId
       && entry.date === today));
+}
+
+// A split bonus chore (issue #407) rides on the one pool schedule as two
+// parallel lists, modelled on prize_offers.split_user_ids: `split_user_ids`
+// who shares it and `split_shares` how many Stars each gets, in the same
+// order. NULL is not split. Both parse leniently: a stored value that is
+// not a list of ids / shares is treated as no split.
+export function parseSplitUserIds(stored) {
+  if (stored === null || stored === undefined || stored === '') return null;
+  let list = stored;
+  if (typeof stored === 'string') {
+    try { list = JSON.parse(stored); } catch { return null; }
+  }
+  if (!Array.isArray(list)) return null;
+  const ids = [...new Set(list.filter((id) => Number.isInteger(id) && id > 0))];
+  return ids.length > 0 ? ids : null;
+}
+
+export function parseSplitShares(stored) {
+  if (stored === null || stored === undefined || stored === '') return null;
+  let list = stored;
+  if (typeof stored === 'string') {
+    try { list = JSON.parse(stored); } catch { return null; }
+  }
+  if (!Array.isArray(list)) return null;
+  const shares = list.filter((share) => Number.isInteger(share) && share >= 0);
+  return shares.length === list.length ? shares : null;
+}
+
+export function isSplitSchedule(schedule) {
+  return parseSplitUserIds(schedule?.split_user_ids) !== null;
+}
+
+// The Stars a person earns for ticking a schedule: their share of a split,
+// or null when it is not split (or they are not in it).
+export function splitShareFor(schedule, userId) {
+  const ids = parseSplitUserIds(schedule?.split_user_ids);
+  if (ids === null) return null;
+  const index = ids.indexOf(Number(userId));
+  if (index === -1) return null;
+  const shares = parseSplitShares(schedule.split_shares);
+  if (shares === null || shares.length !== ids.length) return null;
+  return shares[index];
 }
 
 /**

@@ -31,6 +31,7 @@ export const CONTROL_LIMITS_DEFAULT_KEY = 'DISPLAY_CONTROL_LIMITS_DEFAULT';
 export const CORE_CONTROLS = [
   { id: 'core:addChore', labelKey: 'admin:controls.items.addChore' },
   { id: 'core:transferChore', labelKey: 'admin:controls.items.transferChore' },
+  { id: 'core:splitChore', labelKey: 'admin:controls.items.splitChore' },
   { id: 'core:snoozeChore', labelKey: 'admin:controls.items.snoozeChore' },
   { id: 'core:prizeApproval', labelKey: 'admin:controls.items.prizeApproval' },
   { id: 'core:quickSpend', labelKey: 'admin:controls.items.quickSpend' },

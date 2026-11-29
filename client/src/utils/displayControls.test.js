@@ -32,6 +32,7 @@ describe('constants', () => {
     expect(CORE_IDS).toEqual([
       'core:addChore',
       'core:transferChore',
+      'core:splitChore',
       'core:snoozeChore',
       'core:prizeApproval',
       'core:quickSpend',
