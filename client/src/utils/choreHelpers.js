@@ -1,11 +1,12 @@
 import { getServerTimezoneSync } from './timezone.js';
-import { cronFiresOn, localDateOf } from './choreDays.js';
+import { scheduleFiresOn, localDateOf } from './choreDays.js';
 
 // Whether a chore is on today's list. "Today" is the household's date (the
 // server's time zone), not the browser's: a display in another zone must
 // show the same chores as the server counts for the daily bonus. The
-// crontab is matched on that date's calendar fields, as the server's
-// cronFiresOnDate and the history row's cronFiresOn do.
+// crontab is matched on that date's calendar fields, and a schedule repeating
+// every few weeks on its weeks only (issue #401), as the server's
+// scheduleFiresOnDate and the history row's scheduleFiresOn do.
 export function shouldShowChoreToday(schedule, today = getTodayDateString()) {
   if (!schedule.visible) {
     return false;
@@ -21,7 +22,7 @@ export function shouldShowChoreToday(schedule, today = getTodayDateString()) {
     return true;
   }
 
-  return cronFiresOn(schedule.crontab, today);
+  return scheduleFiresOn(schedule, today);
 }
 
 /**

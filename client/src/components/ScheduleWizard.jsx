@@ -11,6 +11,9 @@ import {
   Typography,
 } from '@mui/material';
 import { ArrowBack, ArrowForward } from '@mui/icons-material';
+import { getTodayDateString } from '../utils/choreHelpers.js';
+import { rhythmAnchor } from '../utils/choreDays.js';
+import { WeekRhythmFields } from './SchedulePicker.jsx';
 import { useTranslation } from 'react-i18next';
 import {
   ANY_DAY_PERIODS,
@@ -34,6 +37,8 @@ import {
 
 export const WIZARD_START = {
   step: 'how', how: null, days: [], n: 2, period: '1w', dom: [1], count: 2, unit: 'w', date: '', keep: false,
+  // Every few weeks (issue #401): every 1-4 weeks, starting `offset` weeks on.
+  every: 1, offset: 0,
 };
 
 const HOWS = ['days', 'anyDay', 'everyN', 'monthly', 'after', 'once'];
@@ -58,7 +63,9 @@ const wholeIn = (value, min, max) => {
 // The timing the answers so far make, or null while incomplete.
 export function wizardTiming(w) {
   switch (w.how) {
-    case 'days': return w.days.length ? weekTiming(w.days) : null;
+    case 'days': return w.days.length
+      ? weekTiming(w.days, w.every || 1, (w.every || 1) > 1 ? rhythmAnchor(getTodayDateString(), w.offset || 0) : null)
+      : null;
     case 'everyN': {
       const n = wholeIn(w.n, 2, 60);
       return n === null ? null : everyNTiming(n);
@@ -166,6 +173,7 @@ export default function ScheduleWizard({ value: w, onChange, onDone, timingLabel
             >
               {DAY_ORDER.map((d) => <ToggleButton key={d} value={d} sx={{ minWidth: 48 }}>{shortDays[d]}</ToggleButton>)}
             </ToggleButtonGroup>
+            <WeekRhythmFields every={w.every || 1} offset={w.offset || 0} onChange={({ every, offset }) => set({ every, offset })} />
           </>
         )}
 

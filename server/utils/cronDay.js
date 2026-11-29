@@ -1,4 +1,5 @@
 const { CronExpressionParser } = require('cron-parser');
+const weekRhythm = require('./weekRhythm');
 
 const pad = (n) => String(n).padStart(2, '0');
 
@@ -30,4 +31,14 @@ function cronFiresOnDate(crontab, dateStr) {
   return nextDate === dateStr;
 }
 
-module.exports = { cronFiresOnDate };
+/**
+ * Whether a schedule is due on `dateStr`: its crontab fires that day and, for
+ * one repeating every few weeks (issue #401), that week is one of its weeks
+ * (utils/weekRhythm.js). Every place that asks "is this due today" asks
+ * this, so the card, the daily bonus and the misses agree.
+ */
+function scheduleFiresOnDate(schedule, dateStr) {
+  return cronFiresOnDate(schedule.crontab, dateStr) && weekRhythm.onRhythm(schedule, dateStr);
+}
+
+module.exports = { cronFiresOnDate, scheduleFiresOnDate };

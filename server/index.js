@@ -94,7 +94,8 @@ const crypto = require('crypto');
 const axios = require('axios');
 const ICAL = require('ical.js');
 const { CronExpressionParser } = require('cron-parser');
-const { cronFiresOnDate } = require('./utils/cronDay');
+const { scheduleFiresOnDate } = require('./utils/cronDay');
+const weekRhythm = require('./utils/weekRhythm');
 const points = require('./utils/points');
 const anyDayChores = require('./services/anyDayChores');
 const choreExpiry = require('./utils/choreExpiry');
@@ -2476,7 +2477,7 @@ function spawnStickyChildren(today, scheduleIds = null) {
   const stickyParentSchedules = db.prepare(`
     SELECT cs.id, cs.chore_id, cs.user_id, cs.crontab, cs.duration, cs.interval,
            cs.created_at, cs.due_date, cs.due_time, cs.sound_enabled, cs.sound, cs.reminder_interval_minutes,
-           cs.expire_minutes
+           cs.expire_minutes, cs.week_interval, cs.week_anchor
     FROM chore_schedules cs
     WHERE cs.crontab IS NOT NULL
       AND cs.duration IN ('until-completed', 'once-completed', 'any-day')
@@ -2520,7 +2521,7 @@ function spawnStickyChildren(today, scheduleIds = null) {
     try {
       firesToday = period
         ? !doneThisPeriod.get(schedule.id, schedule.id, period.start, today)
-        : cronFiresOnDate(schedule.crontab, today);
+        : scheduleFiresOnDate(schedule, today);
     } catch (parseError) {
       console.warn(`Skipping sticky schedule ${schedule.id} due to invalid crontab: ${schedule.crontab}`);
       continue;
@@ -3745,6 +3746,19 @@ fastify.post('/api/chore-schedules', async (request, reply) => {
       }
     }
 
+    // Every few weeks (issue #401): only on days of the week, and only for
+    // a day-of or until-completed schedule (utils/weekRhythm.js).
+    const rhythm = weekRhythm.normalizeWeekRhythm({
+      interval: request.body.week_interval,
+      anchor: request.body.week_anchor,
+      crontab,
+      duration: normalizedDuration,
+      today: getTodayLocalDateString(),
+    });
+    if (rhythm.error) {
+      return reply.status(400).send({ error: rhythm.error });
+    }
+
     let normalizedParentScheduleId = null;
     if (parent_schedule_id !== undefined && parent_schedule_id !== null && parent_schedule_id !== '') {
       const parsedParentScheduleId = parseInt(parent_schedule_id, 10);
@@ -3763,7 +3777,7 @@ fastify.post('/api/chore-schedules', async (request, reply) => {
       return reply.status(400).send({ error: targets.error });
     }
 
-    const stmt = db.prepare('INSERT INTO chore_schedules (chore_id, user_id, crontab, duration, visible, interval, parent_schedule_id, due_time, sound, sound_enabled, reminder_interval_minutes, due_date, transferable, can_snooze, snoozed_until, expire_minutes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+    const stmt = db.prepare('INSERT INTO chore_schedules (chore_id, user_id, crontab, duration, visible, interval, parent_schedule_id, due_time, sound, sound_enabled, reminder_interval_minutes, due_date, transferable, can_snooze, snoozed_until, expire_minutes, week_interval, week_anchor) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
     // One row per person, all or none: a batch never leaves half the
     // family scheduled.
     const insertAll = db.transaction((userIds) => userIds.map((userId) => stmt.run(
@@ -3782,7 +3796,9 @@ fastify.post('/api/chore-schedules', async (request, reply) => {
       transferable !== undefined ? (transferable ? 1 : 0) : 1,
       can_snooze !== undefined ? (can_snooze ? 1 : 0) : 1,
       snoozedUntilResult.value,
-      expireResult.value
+      expireResult.value,
+      rhythm.value.week_interval,
+      rhythm.value.week_anchor
     ).lastInsertRowid));
     const ids = insertAll(targets.userIds);
     // A sticky schedule that fires today shows today, not from midnight.
@@ -3875,7 +3891,7 @@ fastify.patch('/api/chore-schedules/:id', async (request, reply) => {
       }
     }
 
-    const existingSchedule = db.prepare('SELECT id, chore_id, user_id, crontab, duration, interval, snoozed_until, due_time, expire_minutes, created_at FROM chore_schedules WHERE id = ?').get(id);
+    const existingSchedule = db.prepare('SELECT id, chore_id, user_id, crontab, duration, interval, snoozed_until, due_time, expire_minutes, created_at, week_interval, week_anchor FROM chore_schedules WHERE id = ?').get(id);
     if (!existingSchedule) {
       return reply.status(404).send({ error: 'Schedule not found' });
     }
@@ -3934,8 +3950,34 @@ fastify.patch('/api/chore-schedules/:id', async (request, reply) => {
       return reply.status(400).send({ error: 'interval is only allowed for once-completed and any-day schedules' });
     }
 
+    // Every few weeks (issue #401). Sent: checked against the crontab and
+    // duration the schedule will have. Not sent: kept, unless the new
+    // crontab or duration can't have one (moved to monthly, say), when it
+    // goes, so an editor that doesn't know about it can't leave a stray
+    // rhythm behind. Changing only the days keeps it.
+    let nextRhythm = null;
+    if (request.body.week_interval !== undefined || request.body.week_anchor !== undefined) {
+      const rhythm = weekRhythm.normalizeWeekRhythm({
+        interval: request.body.week_interval !== undefined ? request.body.week_interval : existingSchedule.week_interval,
+        anchor: request.body.week_anchor !== undefined ? request.body.week_anchor : existingSchedule.week_anchor,
+        crontab: nextCrontab,
+        duration: nextDuration,
+        today: getTodayLocalDateString(),
+      });
+      if (rhythm.error) {
+        return reply.status(400).send({ error: rhythm.error });
+      }
+      nextRhythm = rhythm.value;
+    } else if (existingSchedule.week_interval && !weekRhythm.canHaveRhythm(nextCrontab, nextDuration)) {
+      nextRhythm = { week_interval: null, week_anchor: null };
+    }
+
     const updates = [];
     const params = [];
+    if (nextRhythm) {
+      updates.push('week_interval = ?', 'week_anchor = ?');
+      params.push(nextRhythm.week_interval, nextRhythm.week_anchor);
+    }
 
     if (chore_id !== undefined) { updates.push('chore_id = ?'); params.push(chore_id); }
     if (user_id !== undefined) {
@@ -4144,7 +4186,7 @@ fastify.post('/api/chore-schedules/:id/claim', async (request, reply) => {
       if (row.snoozed_until && new Date(row.snoozed_until) > now) return false;
       if (!row.crontab) return true;
       try {
-        return cronFiresOnDate(row.crontab, today);
+        return scheduleFiresOnDate(row, today);
       } catch {
         return false;
       }
@@ -4414,7 +4456,7 @@ function getTodaysRegularChoresForUser(userId, dateStr, referenceNow = new Date(
     }
 
     // ensure only chores that are due today are part of today's chores
-    if (cronFiresOnDate(schedule.crontab, dateStr)) {
+    if (scheduleFiresOnDate(schedule, dateStr)) {
       todaysChores.push(schedule);
     }
   }

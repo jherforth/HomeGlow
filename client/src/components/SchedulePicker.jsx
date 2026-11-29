@@ -12,6 +12,8 @@ import {
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { getWeekdayLabels, getWeekdayOptions } from '../utils/dateUtils.js';
+import { getTodayDateString } from '../utils/choreHelpers.js';
+import { addDays, rhythmAnchor, onWeekRhythm } from '../utils/choreDays.js';
 import {
   COMMON_TIMINGS,
   afterTiming,
@@ -84,6 +86,24 @@ export function useTimingLabel() {
     switch (timing.kind) {
       case 'week': {
         const d = timing.days;
+        // Every few weeks (issue #401): which days, and the next one, so
+        // two groups on opposite weeks read apart.
+        if (timing.every) {
+          const days = d.length === 7 ? t('chores:board.timing.allWeekDays')
+            : d.length === 1 ? longDays[d[0]]
+            : DAY_ORDER.filter((x) => d.includes(x)).map((x) => shortDays[x]).join(' · ');
+          const today = getTodayDateString();
+          let next = null;
+          for (let i = 0; i < timing.every * 7 && !next; i += 1) {
+            const key = addDays(today, i);
+            const weekday = new Date(`${key}T12:00:00Z`).getUTCDay();
+            if (d.includes(weekday) && onWeekRhythm({ week_interval: timing.every, week_anchor: timing.anchor }, key)) next = key;
+          }
+          const date = next ? dateLabel(next) : '';
+          return timing.every === 2
+            ? t('chores:board.timing.everyOtherWeek', { days, date })
+            : t('chores:board.timing.everyNWeeks', { days, date, count: timing.every });
+        }
         if (d.length === 7) return t('chores:board.timing.everyDay');
         if (d.join() === '1,2,3,4,5') return t('chores:board.timing.weekdays');
         if (d.join() === '0,6') return t('chores:board.timing.weekends');
@@ -128,6 +148,56 @@ export function AddModeToggle({ value, onChange, sx }) {
       <ToggleButton value="picker" sx={{ textTransform: 'none', px: 2 }}>{t('chores:wizard.picker')}</ToggleButton>
       <ToggleButton value="wizard" sx={{ textTransform: 'none', px: 2 }}>{t('chores:wizard.wizard')}</ToggleButton>
     </ToggleButtonGroup>
+  );
+}
+
+/**
+ * Every week, or every 2, 3 or 4 weeks starting this week, next week, …
+ * (issue #401). `every` is 1-4 and `offset` the starting week, 0 for this
+ * one; the anchor is that week's Sunday (utils/choreDays.js rhythmAnchor).
+ */
+export function WeekRhythmFields({ every = 1, offset = 0, onChange }) {
+  const { t } = useTranslation(['chores']);
+  const today = getTodayDateString();
+  const startLabel = (k) => (k === 0 ? t('chores:board.rhythm.thisWeek') : k === 1 ? t('chores:board.rhythm.nextWeek') : t('chores:board.rhythm.inWeeks', { count: k }));
+  return (
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+      <Typography variant="body2" sx={{ fontWeight: 600 }} id="rhythm-every-label">{t('chores:board.rhythm.every')}</Typography>
+      <ToggleButtonGroup
+        size="small"
+        exclusive
+        value={every}
+        onChange={(_, value) => value && onChange({ every: value, offset: value > 1 ? Math.min(offset, value - 1) : 0 })}
+        aria-labelledby="rhythm-every-label"
+        sx={{ flexWrap: 'wrap' }}
+      >
+        {[1, 2, 3, 4].map((n) => (
+          <ToggleButton key={n} value={n} sx={{ textTransform: 'none', px: 1.5 }}>
+            {n === 1 ? t('chores:board.rhythm.week') : t('chores:board.unit_w', { count: n })}
+          </ToggleButton>
+        ))}
+      </ToggleButtonGroup>
+      {every > 1 && (
+        <>
+          <Typography variant="body2" sx={{ fontWeight: 600 }} id="rhythm-start-label">{t('chores:board.rhythm.starting')}</Typography>
+          <ToggleButtonGroup
+            size="small"
+            exclusive
+            value={offset}
+            onChange={(_, value) => value !== null && onChange({ every, offset: value })}
+            aria-labelledby="rhythm-start-label"
+            sx={{ flexWrap: 'wrap' }}
+          >
+            {Array.from({ length: every }, (_, k) => (
+              <ToggleButton key={k} value={k} sx={{ textTransform: 'none', px: 1.5, flexDirection: 'column', lineHeight: 1.2 }}>
+                <span>{startLabel(k)}</span>
+                <Typography component="span" variant="caption" color="text.secondary">{t('chores:board.rhythm.weekOf', { date: dateLabel(rhythmAnchor(today, k)) })}</Typography>
+              </ToggleButton>
+            ))}
+          </ToggleButtonGroup>
+        </>
+      )}
+    </Box>
   );
 }
 

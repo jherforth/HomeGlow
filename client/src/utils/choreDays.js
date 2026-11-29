@@ -50,6 +50,54 @@ export function cronFiresOn(crontab, dateStr) {
   return domMatch || dowMatch;
 }
 
+// Every N weeks on set weekdays (issue #401), as the server has it
+// (server/utils/weekRhythm.js): a schedule with week_interval 2, 3 or 4
+// counts only in the weeks that are a whole number of intervals from the
+// week of week_anchor. Weeks run Sunday to Saturday.
+export const WEEK_INTERVALS = [2, 3, 4];
+const dayMs = (key) => { const [y, m, d] = String(key).slice(0, 10).split('-').map(Number); return Date.UTC(y, m - 1, d); };
+
+/** The Sunday ('YYYY-MM-DD') of the week `dateStr` is in. */
+export function weekStartKey(dateStr) {
+  return addDays(String(dateStr).slice(0, 10), -new Date(dayMs(dateStr)).getUTCDay());
+}
+
+/** Whole weeks from `fromKey`'s week to `toKey`'s; negative before it. */
+export function weeksBetweenKeys(fromKey, toKey) {
+  return Math.round((dayMs(weekStartKey(toKey)) - dayMs(weekStartKey(fromKey))) / (7 * 86400000));
+}
+
+const isRhythm = (every, anchor) => WEEK_INTERVALS.includes(Number(every)) && /^\d{4}-\d{2}-\d{2}$/.test(String(anchor || ''));
+
+/** Whether `dateStr`'s week counts for a schedule (true without a rhythm). */
+export function onWeekRhythm(schedule, dateStr) {
+  if (!isRhythm(schedule?.week_interval, schedule?.week_anchor)) return true;
+  const every = Number(schedule.week_interval);
+  const weeks = weeksBetweenKeys(schedule.week_anchor, dateStr);
+  return ((weeks % every) + every) % every === 0;
+}
+
+/**
+ * Whether a schedule is due on `dateStr`: its crontab fires that day, and
+ * that week is one of its weeks. The server's scheduleFiresOnDate, which the
+ * daily bonus and the misses use; every "is it due" here asks this.
+ */
+export function scheduleFiresOn(schedule, dateStr) {
+  return cronFiresOn(schedule.crontab, dateStr) && onWeekRhythm(schedule, dateStr);
+}
+
+/** The Sunday `offset` weeks after the week of `todayKey`: a rhythm's anchor. */
+export function rhythmAnchor(todayKey, offset = 0) {
+  return addDays(weekStartKey(todayKey), 7 * (Number(offset) || 0));
+}
+
+/** How many weeks from this one the next week of a rhythm is: 0 for this week. */
+export function rhythmOffset(todayKey, anchor, every) {
+  if (!isRhythm(every, anchor)) return 0;
+  const n = Number(every);
+  return ((weeksBetweenKeys(todayKey, anchor) % n) + n) % n;
+}
+
 const STICKY_DURATIONS = ['until-completed', 'once-completed', 'any-day'];
 
 /**
@@ -72,7 +120,7 @@ export function dueOn(schedule, dateStr) {
   if (schedule.crontab && STICKY_DURATIONS.includes(schedule.duration)) return null;
   if (schedule.parent_duration === 'any-day' && schedule.due_date) return dateStr === schedule.due_date;
   if (!schedule.crontab) return true;
-  return cronFiresOn(schedule.crontab, dateStr);
+  return scheduleFiresOn(schedule, dateStr);
 }
 
 /**
