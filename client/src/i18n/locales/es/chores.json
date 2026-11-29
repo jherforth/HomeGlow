@@ -597,7 +597,21 @@
       "custom": "Personalizado ({{expr}})",
       "yearly": "Cada año · {{date}}",
       "everyNMonths_one": "Cada mes · {{dates}}",
-      "everyNMonths_other": "Cada {{count}} meses · {{dates}}"
+      "everyNMonths_other": "Cada {{count}} meses · {{dates}}",
+      "everyOtherWeek": "Cada dos semanas: {{days}} (siguiente: {{date}})",
+      "everyNWeeks_one": "Cada {{count}} semanas: {{days}} (siguiente: {{date}})",
+      "everyNWeeks_other": "Cada {{count}} semanas: {{days}} (siguiente: {{date}})",
+      "allWeekDays": "todos los días"
+    },
+    "rhythm": {
+      "every": "Cada",
+      "week": "Semana",
+      "starting": "Empieza",
+      "thisWeek": "Esta semana",
+      "nextWeek": "La semana que viene",
+      "inWeeks_one": "Dentro de {{count}} semana",
+      "inWeeks_other": "Dentro de {{count}} semanas",
+      "weekOf": "semana del {{date}}"
     }
   },
   "wizard": {

@@ -597,7 +597,21 @@
       "custom": "Custom ({{expr}})",
       "yearly": "Every year · {{date}}",
       "everyNMonths_one": "Every month · {{dates}}",
-      "everyNMonths_other": "Every {{count}} months · {{dates}}"
+      "everyNMonths_other": "Every {{count}} months · {{dates}}",
+      "everyOtherWeek": "Every other week: {{days}} (next {{date}})",
+      "everyNWeeks_one": "Every {{count}} weeks: {{days}} (next {{date}})",
+      "everyNWeeks_other": "Every {{count}} weeks: {{days}} (next {{date}})",
+      "allWeekDays": "every day"
+    },
+    "rhythm": {
+      "every": "Every",
+      "week": "Week",
+      "starting": "Starting",
+      "thisWeek": "This week",
+      "nextWeek": "Next week",
+      "inWeeks_one": "In {{count}} week",
+      "inWeeks_other": "In {{count}} weeks",
+      "weekOf": "week of {{date}}"
     }
   },
   "wizard": {

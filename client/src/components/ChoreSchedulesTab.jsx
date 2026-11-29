@@ -41,6 +41,7 @@ import {
 import axios from 'axios';
 import { API_BASE_URL } from '../utils/apiConfig.js';
 import { CronExpressionParser } from 'cron-parser';
+import { onWeekRhythm } from '../utils/choreDays.js';
 import { getServerTimezoneSync } from '../utils/timezone.js';
 import SoundPicker from './SoundPicker.jsx';
 import { useTranslation } from 'react-i18next';
@@ -85,19 +86,28 @@ const CRONTAB_PRESETS = [
 // column can sort on the instant rather than on the formatted string. Null
 // means there is no next occurrence: a one-time task, or an expression that
 // does not parse.
-function nextOccurrenceAt(crontab) {
+// `schedule` is { crontab, week_interval, week_anchor }: one repeating every
+// few weeks (issue #401) skips the weeks that aren't its own.
+function nextOccurrenceAt(schedule) {
+  const crontab = schedule?.crontab;
   if (!crontab) return null;
   try {
     const tz = getServerTimezoneSync();
-    return CronExpressionParser.parse(crontab, { tz }).next().toDate();
+    const it = CronExpressionParser.parse(crontab, { tz });
+    const keyOf = (date) => new Intl.DateTimeFormat('en-CA', { timeZone: tz || undefined, year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
+    for (let i = 0; i < 200; i += 1) {
+      const next = it.next().toDate();
+      if (onWeekRhythm(schedule, keyOf(next))) return next;
+    }
+    return null;
   } catch {
     return null;
   }
 }
 
-function getNextOccurrence(crontab) {
-  if (!crontab) return 'One-time';
-  const next = nextOccurrenceAt(crontab);
+function getNextOccurrence(schedule) {
+  if (!schedule?.crontab) return 'One-time';
+  const next = nextOccurrenceAt(schedule);
   if (!next) return 'Invalid expression';
   const tz = getServerTimezoneSync();
   return next.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', timeZone: tz });
@@ -644,7 +654,7 @@ export default function ChoreSchedulesTab({ setSaveMessage, section, onSection, 
   const scheduleSortKeys = {
     chore: s => String(s?.title ?? ''),
     assignedTo: s => getUserName(s?.user_id),
-    nextOccurrence: s => nextOccurrenceAt(s?.crontab)?.getTime() ?? null,
+    nextOccurrence: s => nextOccurrenceAt(s)?.getTime() ?? null,
     clams: s => Number(s?.clam_value ?? 0),
   };
 
@@ -718,7 +728,14 @@ export default function ChoreSchedulesTab({ setSaveMessage, section, onSection, 
   };
 
   const currentCrontab = computeCrontab(scheduleForm);
-  const nextOccurrence = getNextOccurrence(currentCrontab);
+  // The schedule being edited keeps its rhythm while its days stay days of
+  // the week (the server drops it otherwise, issue #401).
+  const nextOccurrence = getNextOccurrence({
+    crontab: currentCrontab,
+    ...(editingSchedule && /^\S+\s+\S+\s+\*\s+\*\s+\S+$/.test(String(currentCrontab || '').trim())
+      ? { week_interval: editingSchedule.week_interval, week_anchor: editingSchedule.week_anchor }
+      : {}),
+  });
   const isOnceCompletedMissingInterval = !scheduleForm.isOneTime
     && scheduleForm.duration === 'once-completed'
     && !(Number.isInteger(Number.parseInt(scheduleForm.sleepCount, 10)) && Number.parseInt(scheduleForm.sleepCount, 10) > 0);
@@ -995,7 +1012,7 @@ export default function ChoreSchedulesTab({ setSaveMessage, section, onSection, 
                   <Box component="span" sx={{ display: 'block' }}>
                     {s.duration === 'any-day'
                       ? t('chores:schedules.anyDayNext')
-                      : `${t('chores:schedules.nextOccurrence')}: ${getNextOccurrence(s.crontab)}`}
+                      : `${t('chores:schedules.nextOccurrence')}: ${getNextOccurrence(s)}`}
                   </Box>
                 </>
               )}

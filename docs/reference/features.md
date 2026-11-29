@@ -53,6 +53,23 @@ The chore system uses a **three-table model** (see [Database](../architecture/da
 
 - **Recurrence** is expressed as cron (`crontab`). A `NULL` crontab means a
   one-time instance.
+- **Every few weeks on set days** (issue #401): "every other Sunday" for the
+  cleaners who come fortnightly. Cron can't say it (it has no week number), so
+  the rhythm sits beside the crontab: `week_interval` (2, 3 or 4; NULL is every
+  week) and `week_anchor` (the Sunday of a week that counts). A day counts when
+  the crontab fires and its week is a whole number of intervals from the
+  anchor's week. Only for days of the week (day of month and month `*`), on a
+  `day-of` or `until-completed` schedule: "stays until done" keeps its
+  Sundays however late it's ticked. In an off week the chore isn't due at
+  all: no card, no hold on the daily bonus, no miss, "off" in the 7-day row.
+  Set it in the wizard's *On certain days of the week* (Every … weeks,
+  starting this week or a later one) or a group's **Change days**; the
+  board names it "Every other week: Sunday (next Dec 13)". Changing a
+  schedule's days keeps it; moving it to another kind of timing drops it, and
+  so does the server when an editor that doesn't know about it moves it
+  off days of the week. Code: `server/utils/weekRhythm.js`,
+  `scheduleFiresOnDate` in `server/utils/cronDay.js` (every "is it due"
+  check), and `scheduleFiresOn` in `client/src/utils/choreDays.js`.
 - **Duration** controls persistence:
   - `day-of` — shows only on the scheduled day.
   - `until-completed` — a "sticky" chore that stays until done.

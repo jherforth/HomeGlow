@@ -43,6 +43,7 @@ import { API_BASE_URL } from '../utils/apiConfig.js';
 import { adminHeadingRowSx, adminHeadingTextSx } from './AdminRows.jsx';
 import useIsMobile from '../hooks/useIsMobile.js';
 import { getTodayDateString } from '../utils/choreHelpers.js';
+import { rhythmAnchor, rhythmOffset } from '../utils/choreDays.js';
 import { getServerTimezoneSync } from '../utils/timezone.js';
 import { parseVacationModeSetting } from '../utils/interfaceSettings.js';
 import {
@@ -61,6 +62,7 @@ import { calendarRoutinesFor } from '../utils/routineSchedules.js';
 import { SearchMark } from './ChoresPageBar.jsx';
 import ScheduleWizard, { WIZARD_START } from './ScheduleWizard.jsx';
 import SchedulePicker, {
+  WeekRhythmFields,
   AddModeToggle,
   CustomPanel,
   DAY_ORDER,
@@ -86,6 +88,8 @@ const BONUS = 'bonus';
 const COPIED_FIELDS = [
   'crontab', 'duration', 'interval', 'due_date', 'due_time', 'expire_minutes', 'sound_enabled',
   'sound', 'reminder_interval_minutes', 'transferable', 'can_snooze', 'visible',
+  // Every few weeks (issue #401), on the same weeks.
+  'week_interval', 'week_anchor',
 ];
 
 // How each calendar entry looks: a mark, and a tint that reads in both themes.
@@ -335,6 +339,9 @@ export default function ChoreScheduleBoard({
     setEditDialog({
       group,
       days: tm.days || [],
+      // Every few weeks (issue #401): kept unless changed here.
+      every: tm.every || 1,
+      offset: tm.every ? rhythmOffset(today, tm.anchor, tm.every) : 0,
       n: tm.n || 2,
       dom: tm.dom || '1',
       date: tm.dueDate || '',
@@ -348,7 +355,9 @@ export default function ChoreScheduleBoard({
   const editedTiming = (d) => {
     if (!d) return null;
     switch (d.group.timing.kind) {
-      case 'week': return d.days.length ? weekTiming(d.days) : null;
+      case 'week': return d.days.length
+        ? weekTiming(d.days, d.every || 1, (d.every || 1) > 1 ? rhythmAnchor(today, d.offset || 0) : null)
+        : null;
       case 'everyN': return Number(d.n) >= 2 ? everyNTiming(Number(d.n)) : null;
       case 'monthly': return /^\s*\d{1,2}(\s*,\s*\d{1,2})*\s*$/.test(d.dom) && d.dom.split(',').every((x) => Number(x) >= 1 && Number(x) <= 31)
         ? monthlyTiming(d.dom.replace(/\s+/g, '')) : null;
@@ -866,6 +875,7 @@ export default function ChoreScheduleBoard({
             {DAY_ORDER.map((x) => <ToggleButton key={x} value={x} sx={{ minWidth: 44 }}>{shortDays[x]}</ToggleButton>)}
           </ToggleButtonGroup>
         )}
+        {kind === 'week' && <WeekRhythmFields every={d.every || 1} offset={d.offset || 0} onChange={({ every, offset }) => set({ every, offset })} />}
         {kind === 'everyN' && (
           <TextField size="small" type="number" label={t('chores:board.everyHowManyDays')} value={d.n} onChange={(e) => set({ n: e.target.value })} slotProps={{ htmlInput: { min: 2, max: 31 } }} sx={{ maxWidth: 200 }} />
         )}

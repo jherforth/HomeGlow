@@ -67,25 +67,25 @@ describe('scheduleFieldsForTiming', () => {
   it('keeps a moved schedule\'s time of day and sticky setting', () => {
     const s = { crontab: '30 7 * * *', duration: 'until-completed' };
     expect(scheduleFieldsForTiming(weekTiming([1, 3, 5]), s))
-      .toEqual({ crontab: '30 7 * * 1,3,5', duration: 'until-completed', interval: null });
+      .toEqual({ crontab: '30 7 * * 1,3,5', duration: 'until-completed', interval: null, week_interval: null, week_anchor: null });
   });
 
   it('writes every day as *, and new schedules at midnight, showing that day only', () => {
     expect(scheduleFieldsForTiming(weekTiming([0, 1, 2, 3, 4, 5, 6])))
-      .toEqual({ crontab: '0 0 * * *', duration: 'day-of', interval: null });
+      .toEqual({ crontab: '0 0 * * *', duration: 'day-of', interval: null, week_interval: null, week_anchor: null });
     expect(scheduleFieldsForTiming(everyNTiming(2)).crontab).toBe('0 0 */2 * *');
     expect(scheduleFieldsForTiming(monthlyTiming('1')).crontab).toBe('0 0 1 * *');
   });
 
   it('moves into and out of one-time and again-after-done', () => {
     expect(scheduleFieldsForTiming(onceTiming('2026-11-03'), { crontab: '0 0 * * *', duration: 'until-completed' }))
-      .toEqual({ crontab: null, duration: 'day-of', interval: null, due_date: '2026-11-03' });
+      .toEqual({ crontab: null, duration: 'day-of', interval: null, due_date: '2026-11-03', week_interval: null, week_anchor: null });
     expect(scheduleFieldsForTiming(weekTiming([6]), { crontab: null, due_date: '2026-11-03' }))
-      .toEqual({ crontab: '0 0 * * 6', duration: 'day-of', interval: null, due_date: null });
+      .toEqual({ crontab: '0 0 * * 6', duration: 'day-of', interval: null, due_date: null, week_interval: null, week_anchor: null });
     expect(scheduleFieldsForTiming(afterTiming('3d'), { crontab: '0 8 * * 1', duration: 'day-of' }))
-      .toEqual({ crontab: '0 8 * * 1', duration: 'once-completed', interval: '3d' });
+      .toEqual({ crontab: '0 8 * * 1', duration: 'once-completed', interval: '3d', week_interval: null, week_anchor: null });
     expect(scheduleFieldsForTiming(weekTiming([1]), { crontab: '0 8 * * *', duration: 'once-completed', interval: '3d' }))
-      .toEqual({ crontab: '0 8 * * 1', duration: 'day-of', interval: null });
+      .toEqual({ crontab: '0 8 * * 1', duration: 'day-of', interval: null, week_interval: null, week_anchor: null });
   });
 
   it('round-trips: a moved schedule lands in the group it was moved to', () => {
@@ -332,9 +332,9 @@ describe('once in a period, any day', () => {
   });
 
   it('writes its period, and moving off it goes back to a day', () => {
-    expect(scheduleFieldsForTiming(anyDayTiming('1m'))).toEqual({ crontab: '0 0 * * *', duration: 'any-day', interval: '1m' });
+    expect(scheduleFieldsForTiming(anyDayTiming('1m'))).toEqual({ crontab: '0 0 * * *', duration: 'any-day', interval: '1m', week_interval: null, week_anchor: null });
     const moved = scheduleFieldsForTiming(weekTiming([1, 3]), { crontab: '0 0 * * *', duration: 'any-day', interval: '1w' });
-    expect(moved).toEqual({ crontab: '0 0 * * 1,3', duration: 'day-of', interval: null });
+    expect(moved).toEqual({ crontab: '0 0 * * 1,3', duration: 'day-of', interval: null, week_interval: null, week_anchor: null });
     expect(timingFallsOn(anyDayTiming('1w'), new Date(2026, 9, 25))).toBeNull();
   });
 

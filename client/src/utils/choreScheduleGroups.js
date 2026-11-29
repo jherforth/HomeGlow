@@ -5,7 +5,8 @@
 // schedules the same way.
 //
 // A timing is { kind, key, ... }:
-//   week    { days: [0..6] }        days of the week (0 = Sunday, as crontab)
+//   week    { days: [0..6] }        days of the week (0 = Sunday, as crontab);
+//           with every (2-4) and anchor (a Sunday), every few weeks (#401)
 //   everyN  { n }                   every n days ("*/n" day of month)
 //   monthly { dom: '1' | '1,15' }   days of the month
 //   months  { dom: 15, months: [1,4,7,10], every: 3 }   one day in some
@@ -18,7 +19,7 @@
 // each schedule's own, and are kept when its group's days change.
 
 import { CronExpressionParser } from 'cron-parser';
-import { addDays, cronFiresOn, localDateOf } from './choreDays.js';
+import { addDays, cronFiresOn, localDateOf, scheduleFiresOn, weeksBetweenKeys, WEEK_INTERVALS } from './choreDays.js';
 
 const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
 
@@ -86,7 +87,7 @@ export function timingOfSchedule(schedule) {
   if (!f) return { kind: 'custom', key: `custom:${schedule.crontab}`, rest: schedule.crontab };
   if (f.mon === '*' && f.dom === '*') {
     const days = parseDaysOfWeek(f.dow);
-    if (days && days.length) return { kind: 'week', key: `week:${days.join(',')}`, days };
+    if (days && days.length) return weekTiming(days, schedule.week_interval, schedule.week_anchor);
   }
   if (f.mon === '*' && (f.dow === '*' || f.dow === '?')) {
     const every = f.dom.match(/^\*\/(\d+)$/);
@@ -143,9 +144,18 @@ export function monthsFromStart(startDate, every) {
 }
 
 // Timings built from scratch (the Add menu's choices).
-export const weekTiming = (days) => {
+// Every few weeks (issue #401): `every` 2-4 weeks, counted from the week of
+// `anchor`. The key holds which of those weeks it is (its phase), not the
+// anchor itself, so two schedules on the same weeks share a group.
+const RHYTHM_EPOCH = '1970-01-04'; // a Sunday
+export const weekTiming = (days, every = 1, anchor = null) => {
   const sorted = [...new Set(days)].sort((a, b) => a - b);
-  return { kind: 'week', key: `week:${sorted.join(',')}`, days: sorted };
+  const n = Number(every);
+  if (!WEEK_INTERVALS.includes(n) || !/^\d{4}-\d{2}-\d{2}$/.test(String(anchor || ''))) {
+    return { kind: 'week', key: `week:${sorted.join(',')}`, days: sorted };
+  }
+  const phase = ((weeksBetweenKeys(RHYTHM_EPOCH, anchor) % n) + n) % n;
+  return { kind: 'week', key: `week:${sorted.join(',')}/${n}:${phase}`, days: sorted, every: n, anchor: String(anchor).slice(0, 10), phase };
 };
 export const everyNTiming = (n) => ({ kind: 'everyN', key: `every:${n}`, n });
 export const monthlyTiming = (dom) => {
@@ -216,19 +226,23 @@ export function scheduleFieldsForTiming(timing, schedule = null) {
   // showing on its day.
   const wasAfter = schedule?.duration === 'once-completed' || schedule?.duration === 'any-day';
   const keepDuration = schedule && !wasAfter ? (schedule.duration || 'day-of') : 'day-of';
+  // Every few weeks belongs to a week timing only (issue #401).
+  const noRhythm = { week_interval: null, week_anchor: null };
   switch (timing.kind) {
     case 'anyDay':
-      return { crontab: ANY_DAY_CRONTAB, duration: 'any-day', interval: timing.period };
+      return { crontab: ANY_DAY_CRONTAB, duration: 'any-day', interval: timing.period, ...noRhythm };
     case 'once':
-      return { crontab: null, duration: 'day-of', interval: null, due_date: timing.dueDate || null };
+      return { crontab: null, duration: 'day-of', interval: null, due_date: timing.dueDate || null, ...noRhythm };
     case 'after':
       return {
         crontab: old && schedule?.crontab ? schedule.crontab : '0 0 * * *',
         duration: 'once-completed',
         interval: timing.interval,
+        ...noRhythm,
       };
     default: {
-      const fields = { crontab: `${time} ${dayFieldsOf(timing)}`, duration: keepDuration, interval: null };
+      const rhythm = timing.kind === 'week' && timing.every ? { week_interval: timing.every, week_anchor: timing.anchor } : noRhythm;
+      const fields = { crontab: `${time} ${dayFieldsOf(timing)}`, duration: keepDuration, interval: null, ...rhythm };
       // A one-time chore's date means nothing once it repeats.
       if (schedule && !schedule.crontab) fields.due_date = null;
       return fields;
@@ -251,7 +265,8 @@ export function compareTimings(a, b) {
       const db = (b.days[i] + 6) % 7;
       if (da !== db) return da - db;
     }
-    return 0;
+    // Every week before every other week, then by which of the weeks.
+    return (a.every || 1) - (b.every || 1) || (a.phase || 0) - (b.phase || 0);
   }
   if (a.kind === 'everyN') return a.n - b.n;
   if (a.kind === 'anyDay') return ANY_DAY_PERIODS.indexOf(a.period) - ANY_DAY_PERIODS.indexOf(b.period);
@@ -299,7 +314,8 @@ export const COMMON_TIMINGS = [
 export function timingFallsOn(timing, date, { schedule = null, tz } = {}) {
   switch (timing.kind) {
     case 'week':
-      return timing.days.includes(date.getDay());
+      return timing.days.includes(date.getDay())
+        && (!timing.every || scheduleFiresOn({ crontab: '0 0 * * *', week_interval: timing.every, week_anchor: timing.anchor }, dateKeyOf(date)));
     case 'once': {
       if (!timing.dueDate) return null;
       const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
@@ -442,7 +458,7 @@ export function calendarWeek({ groups, dates, today, rows = [], vacation = null,
         const next = s.visible ? nextFireOn(s.crontab, today) : null;
         if (next) dueKeys = [next]; else placeable = false;
       } else if (s.crontab) {
-        dueKeys = dates.filter((d) => cronFiresOn(s.crontab, d));
+        dueKeys = dates.filter((d) => scheduleFiresOn(s, d));
       }
       // Nothing was due before the schedule existed (created_at is UTC; its
       // date is close enough for marking past days).
