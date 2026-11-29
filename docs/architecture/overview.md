@@ -64,8 +64,10 @@ the system, and the technology choices.
   registered here; helper logic lives in `services/` and `utils/`.
 - **better-sqlite3** for synchronous, embedded SQL access.
 - **Background jobs**:
-  - A nightly `node-cron` job at midnight (local `TZ`) prunes finished/orphaned
-    chores and generates recurring "sticky" chore instances.
+  - A nightly `node-cron` job at midnight (local `TZ`) prunes finished
+    one-time chores (and the definition of one it just finished, unless a
+    follow-up or a routine uses it) and generates recurring "sticky" chore
+    instances. A chore that simply has no schedule is kept.
   - The **Calendar Sync Service** ([`services/calendarSync.js`](../../server/services/calendarSync.js))
     periodically fetches ICS/CalDAV/Google calendars into a local cache table.
 - **File handling**: uploads (user avatars, photos) are written to
