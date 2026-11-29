@@ -42,7 +42,7 @@ import { API_BASE_URL } from '../utils/apiConfig.js';
 import { pinErrorText } from '../utils/pinErrors.js';
 import { getDeviceApiBase } from '../utils/deviceName.js';
 import { fetchPinRemembered, setPinRemembered, shouldPromptForPin } from '../utils/adminPinDevice.js';
-import { shouldShowChoreToday, getTodayDateString, getDueDateStatus, formatDueDate, hasOutstandingBonusChore, canClaimBonusChore, countsTowardDailyBonus, getTransferTargets, splitStars, splitShareFor, isSplitSchedule } from '../utils/choreHelpers.js';
+import { shouldShowChoreToday, getTodayDateString, getDueDateStatus, formatDueDate, hasOutstandingBonusChore, canClaimBonusChore, countsTowardDailyBonus, getTransferTargets, splitStars, splitShareFor, splitHasTickedShareToday, isSplitSchedule } from '../utils/choreHelpers.js';
 import { createPressHold } from '../utils/pressHold.js';
 import { filterVisibleUsers, toggleHiddenUserId, pruneHiddenUserIds } from '../utils/choreUserVisibility.js';
 import { isControlHidden } from '../utils/displayControls.js';
@@ -919,8 +919,12 @@ const ChoreWidget = ({ refreshNonce = 0, hiddenControls = [] }) => {
     // Control Limits fold in here rather than only at the MenuItem: hiding both
     // items but still opening the menu leaves an empty popover over the chore,
     // which reads as a bug and has to be dismissed before anything else works.
+    // A split with a ticked share is locked (issue #407): moving it would
+    // pay the ticked share plus the whole chore, so Transfer is hidden
+    // here as well as at the MenuItem — the server refuses it either way.
     const canTransfer = !hideTransferChore
       && schedule.transferable !== 0
+      && !splitHasTickedShareToday(schedule, history)
       && getTransferTargets(users, schedule.user_id, '', schedule).length > 0;
     const canSnooze = !hideSnoozeChore && schedule.can_snooze !== 0;
     // History is one person's record, so an unassigned bonus chore has none.
@@ -2237,7 +2241,7 @@ const ChoreWidget = ({ refreshNonce = 0, hiddenControls = [] }) => {
           anchorReference="anchorPosition"
           anchorPosition={choreMenu.position || undefined}
         >
-          {!hideTransferChore && choreMenu.schedule?.transferable !== 0 && getTransferTargets(users, choreMenu.schedule?.user_id, '', choreMenu.schedule).length > 0 && (
+          {!hideTransferChore && choreMenu.schedule?.transferable !== 0 && !splitHasTickedShareToday(choreMenu.schedule, history) && getTransferTargets(users, choreMenu.schedule?.user_id, '', choreMenu.schedule).length > 0 && (
             <MenuItem onClick={openTransferDialog}>
               <ListItemIcon><SwapHoriz fontSize="small" /></ListItemIcon>
               <ListItemText primary={t('chores:transfer.menuItem')} />

@@ -118,6 +118,17 @@ export function splitShareFor(schedule, userId) {
   return shares[index];
 }
 
+// Whether any share of a split has been ticked today (issue #407): the
+// split is locked once a share is ticked, so the dashboard hides Transfer
+// for it. `history` is today's history rows; the server is the backstop
+// for a tick from an earlier day, which this history does not see.
+export function splitHasTickedShareToday(schedule, history, today = getTodayDateString()) {
+  if (!isSplitSchedule(schedule)) return false;
+  return history.some((entry) => entry.chore_schedule_id === schedule.id
+    && entry.kind === 'completion'
+    && entry.date === today);
+}
+
 /**
  * Whether a bonus chore is offered to `userId` (issue #403): whether they
  * may claim it from the pool, or be handed it with Transfer. A schedule

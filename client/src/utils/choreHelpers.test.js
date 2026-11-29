@@ -5,7 +5,7 @@ vi.mock('./timezone.js', () => ({
     getServerTimezoneSync: () => zones.server,
 }));
 
-import { shouldShowChoreToday, convertDaysToCrontab, getDueDateStatus, formatDueDate, hasOutstandingBonusChore, canClaimBonusChore, claimUserIdsToSave, compareByKey, countsTowardDailyBonus, ringsToday, getTransferTargets, splitStars, parseSplitUserIds, parseSplitShares, isSplitSchedule, splitShareFor } from './choreHelpers.js';
+import { shouldShowChoreToday, convertDaysToCrontab, getDueDateStatus, formatDueDate, hasOutstandingBonusChore, canClaimBonusChore, claimUserIdsToSave, compareByKey, countsTowardDailyBonus, ringsToday, getTransferTargets, splitStars, parseSplitUserIds, parseSplitShares, isSplitSchedule, splitShareFor, splitHasTickedShareToday } from './choreHelpers.js';
 
 // Issue #241: a follow-up counts toward the daily bonus from the day after it
 // was handed out, as the server's getTodaysRegularChoresForUser does.
@@ -334,6 +334,22 @@ describe('split helpers', () => {
     it('refuses a share when the lists do not line up', () => {
         expect(splitShareFor(split([4, 3], [4]), 4)).toBeNull();
         expect(splitShareFor(split([4, 3], [4, 'x']), 4)).toBeNull();
+    });
+
+    it('says a split is locked once any share is ticked today', () => {
+        const schedule = split([4, 3], [4, 3]);
+        const today = '2026-09-06';
+        const ticked = (userId, date = today, kind = 'completion') => ({ chore_schedule_id: 50, user_id: userId, date, kind });
+        expect(splitHasTickedShareToday(schedule, [], today)).toBe(false);
+        expect(splitHasTickedShareToday(schedule, [ticked(4)], today)).toBe(true);
+        expect(splitHasTickedShareToday(schedule, [ticked(3)], today)).toBe(true);
+        // Another day's tick, or a row that is not a completion, locks nothing.
+        expect(splitHasTickedShareToday(schedule, [ticked(4, '2026-09-05')], today)).toBe(false);
+        expect(splitHasTickedShareToday(schedule, [ticked(4, today, 'missed')], today)).toBe(false);
+        // A tick on another chore, or a schedule that is not split, is not a lock.
+        expect(splitHasTickedShareToday(schedule, [{ ...ticked(4), chore_schedule_id: 51 }], today)).toBe(false);
+        expect(splitHasTickedShareToday({ ...schedule, split_user_ids: null }, [ticked(4)], today)).toBe(false);
+        expect(splitHasTickedShareToday(null, [ticked(4)], today)).toBe(false);
     });
 });
 

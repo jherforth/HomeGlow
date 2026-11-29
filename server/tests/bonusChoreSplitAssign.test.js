@@ -4,9 +4,13 @@
 // (migration schema46), so the chore keeps its definition, icon, follow-ups,
 // list and history. The card shows in each selected person's column, each
 // person ticks their own share, and completing writes their share to their
-// history row. Back to the pool releases the whole split; a share already
-// ticked stays earned. The nightly return clears the split, so tomorrow it
-// is one chore again. A real HomeGlow server on a throwaway database, like
+// history row. Back to the pool releases the whole split — but only while
+// nobody has ticked: once a share is ticked the split is locked, or the
+// ticked share plus the whole chore would pay out more than the chore is
+// worth. The nightly return clears an untouched split, so tomorrow it is
+// one chore again; a half-done one-time split stays split until every
+// share is ticked, when the prune takes it. Only people in the split can
+// tick it. A real HomeGlow server on a throwaway database, like
 // bonusChoreReturnToPool.test.js.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -383,10 +387,11 @@ test('back to the pool releases the whole split', async () => {
   assert.equal((await scheduleById(scheduleId)).user_id, brynn);
 });
 
-test('a completed share stays earned when the split is released', async () => {
+test('a split locks once a share is ticked: it cannot be released or handed to one person', async () => {
   const { scheduleId } = await makePoolChore({ title: 'Polish the silver', clamValue: 7 });
   const emmett = await makeKid('Emmett');
   const brynn = await makeKid('Brynn');
+  const calla = await makeKid('Calla');
   const split = await splitSchedule(scheduleId, [emmett, brynn]);
   assert.equal(split.status, 200, JSON.stringify(split.body));
   assert.deepEqual(split.body.schedule.split_shares, [4, 3]);
@@ -395,17 +400,65 @@ test('a completed share stays earned when the split is released', async () => {
   await completeSchedule(scheduleId, emmett);
   assert.equal((await historyOf(emmett))[0].clam_value, 4);
 
-  // Brynn decides not to help and sends the chore back. The whole split
-  // is released — and Emmett's earned share stays put in his history.
+  // Brynn sending the chore back to the pool would put the whole 7-Star
+  // chore back up for grabs on top of Emmett's 4: refused.
   const returned = await patch(`/api/chore-schedules/${scheduleId}`, { user_id: 0, visible: 1 });
-  assert.equal(returned.status, 200, JSON.stringify(returned.body));
+  assert.equal(returned.status, 409, JSON.stringify(returned.body));
+  // Handing it to one person is the same overpay: refused too.
+  const handed = await patch(`/api/chore-schedules/${scheduleId}`, { user_id: calla, visible: 1 });
+  assert.equal(handed.status, 409, JSON.stringify(handed.body));
+
+  // The split is untouched by the refused moves, and the ticked share
+  // stays earned; Brynn's share is still open.
   const after = await scheduleById(scheduleId);
   assert.equal(after.user_id, null);
-  assert.equal(after.split_user_ids, null);
-  assert.equal(after.split_shares, null);
+  assert.deepEqual(after.split_user_ids, [emmett, brynn]);
+  assert.deepEqual(after.split_shares, [4, 3]);
   assert.equal((await historyOf(emmett)).length, 1);
   assert.equal((await historyOf(emmett))[0].clam_value, 4);
   assert.equal((await historyOf(brynn)).length, 0);
+});
+
+test('a split nobody has ticked can still be handed to one person', async () => {
+  const { scheduleId } = await makePoolChore({ title: 'Wash the windows', clamValue: 10 });
+  const emmett = await makeKid('Emmett');
+  const brynn = await makeKid('Brynn');
+  const calla = await makeKid('Calla');
+  const split = await splitSchedule(scheduleId, [emmett, brynn]);
+  assert.equal(split.status, 200, JSON.stringify(split.body));
+
+  // Before anyone has ticked, handing the whole chore to one person is
+  // fine: nothing has been paid out yet.
+  const handed = await patch(`/api/chore-schedules/${scheduleId}`, { user_id: calla, visible: 1 });
+  assert.equal(handed.status, 200, JSON.stringify(handed.body));
+  const after = await scheduleById(scheduleId);
+  assert.equal(after.user_id, calla);
+  assert.equal(after.split_user_ids, null);
+  assert.equal(after.split_shares, null);
+  assert.equal(after.clam_value, 10);
+});
+
+test('only people in the split can tick it', async () => {
+  const { scheduleId } = await makePoolChore({ title: 'Sweep the porch', clamValue: 10 });
+  const ava = await makeKid('Ava');
+  const ben = await makeKid('Ben');
+  const cal = await makeKid('Cal');
+  const split = await splitSchedule(scheduleId, [ava, ben]);
+  assert.equal(split.status, 200, JSON.stringify(split.body));
+  assert.deepEqual(split.body.schedule.split_shares, [5, 5]);
+
+  // Cal is not in the split: ticking it would earn him the full 10 Stars
+  // on top of Ava's and Ben's shares. Refused, with nothing recorded.
+  const refused = await post('/api/chores/complete', { chore_schedule_id: scheduleId, user_id: cal, date: today });
+  assert.equal(refused.status, 409, JSON.stringify(refused.body));
+  assert.match(refused.body.error, /Only people in the split/);
+  assert.equal((await historyOf(cal)).length, 0);
+
+  // The split members can still tick their own shares.
+  await completeSchedule(scheduleId, ava);
+  assert.equal((await historyOf(ava))[0].clam_value, 5);
+  await completeSchedule(scheduleId, ben);
+  assert.equal((await historyOf(ben))[0].clam_value, 5);
 });
 
 test('the nightly return clears the split, so tomorrow it is one chore again', async () => {
@@ -437,15 +490,34 @@ test('the nightly return clears the split, so tomorrow it is one chore again', a
   }
   assert.deepEqual((await poolChores()).filter((s) => s.id === scheduleId || s.id === recurring.scheduleId).map((s) => s.id).sort(), [scheduleId, recurring.scheduleId].sort());
 
-  // A share ticked before the return stays earned: the nightly clear
-  // takes the open split, never the history.
+  // A share ticked before the return stays earned — and for a one-time
+  // split, the split itself stays too: with one share ticked and the
+  // other still open, returning it to the pool would put the whole
+  // chore back up for grabs and let the prune take it as "done" on the
+  // one ticked share.
   const third = await makePoolChore({ title: 'Sweep the porch', clamValue: 6 });
   await splitSchedule(third.scheduleId, [emmett, brynn]);
   await completeSchedule(third.scheduleId, emmett);
   await nightly();
   assert.equal((await historyOf(emmett)).filter((h) => h.chore_schedule_id === third.scheduleId).length, 1);
   assert.equal((await historyOf(emmett)).filter((h) => h.chore_schedule_id === third.scheduleId)[0].clam_value, 3);
-  assert.equal((await scheduleById(third.scheduleId)).split_user_ids, null);
+  const thirdAfter = await scheduleById(third.scheduleId);
+  assert.deepEqual(thirdAfter.split_user_ids, [emmett, brynn]);
+  assert.deepEqual(thirdAfter.split_shares, [3, 3]);
+  assert.equal(thirdAfter.pool_claimed_on, today);
+  assert.equal(thirdAfter.user_id, null);
+
+  // A recurring split is different: tomorrow is a new day of the chore,
+  // worth its full Stars again, so a ticked share does not hold it back
+  // from returning.
+  const recurringHalf = await makePoolChore({ title: 'Feed the cat', clamValue: 4, crontab: '0 0 * * *' });
+  await splitSchedule(recurringHalf.scheduleId, [recurringEmmett, recurringBrynn]);
+  await completeSchedule(recurringHalf.scheduleId, recurringEmmett);
+  await nightly();
+  const recurringHalfAfter = await scheduleById(recurringHalf.scheduleId);
+  assert.equal(recurringHalfAfter.split_user_ids, null);
+  assert.equal(recurringHalfAfter.pool_claimed_on, null);
+  assert.equal((await historyOf(recurringEmmett)).filter((h) => h.chore_schedule_id === recurringHalf.scheduleId).length, 1);
 });
 
 test('the nightly prune only takes a split once every share is ticked', async () => {
@@ -461,20 +533,35 @@ test('the nightly prune only takes a split once every share is ticked', async ()
   await nightly();
   assert.equal(await scheduleById(done.scheduleId), undefined);
 
-  // Only one share ticked: the schedule stays, the split is cleared, and
-  // the chore is one pool chore again — the other share is still open.
+  // Only one share ticked: the schedule stays, and the split stays with
+  // it — the other share is still open, so returning it to the pool
+  // would let the next night prune it as "done" on the one ticked share.
   const halfDone = await makePoolChore({ title: 'Take out trash', clamValue: 6 });
   await splitSchedule(halfDone.scheduleId, [emmett, brynn]);
   await completeSchedule(halfDone.scheduleId, emmett);
   await nightly();
   const after = await scheduleById(halfDone.scheduleId);
   assert.equal(after.user_id, null);
-  assert.equal(after.split_user_ids, null);
+  assert.deepEqual(after.split_user_ids, [emmett, brynn]);
+  assert.deepEqual(after.split_shares, [3, 3]);
   assert.equal(after.clam_value, 6);
-  assert.deepEqual((await poolChores()).filter((s) => s.id === halfDone.scheduleId).map((s) => s.id), [halfDone.scheduleId]);
+  assert.deepEqual((await poolChores()).filter((s) => s.id === halfDone.scheduleId).map((s) => s.id), []);
   // ...and the ticked share is still earned, by schedule if not by id:
-  // the history row survives the return.
+  // the history row survives the night.
   assert.equal((await historyOf(emmett)).filter((h) => h.chore_schedule_id === halfDone.scheduleId).length, 1);
+
+  // Night 2, still untouched by Brynn: the split survives again, with
+  // Brynn's share still open — it is not pruned and not back in the pool.
+  await nightly();
+  const nightTwo = await scheduleById(halfDone.scheduleId);
+  assert.deepEqual(nightTwo.split_user_ids, [emmett, brynn]);
+  assert.deepEqual((await poolChores()).filter((s) => s.id === halfDone.scheduleId).map((s) => s.id), []);
+
+  // Once Brynn ticks her share too, the next night prunes the schedule
+  // (and its chore) like any completed one-time chore.
+  await completeSchedule(halfDone.scheduleId, brynn);
+  await nightly();
+  assert.equal(await scheduleById(halfDone.scheduleId), undefined);
 });
 
 test('returning a non-split chore to the pool is unchanged', async () => {
