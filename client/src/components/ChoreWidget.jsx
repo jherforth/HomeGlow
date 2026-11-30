@@ -42,7 +42,7 @@ import { API_BASE_URL } from '../utils/apiConfig.js';
 import { pinErrorText } from '../utils/pinErrors.js';
 import { getDeviceApiBase } from '../utils/deviceName.js';
 import { fetchPinRemembered, setPinRemembered, shouldPromptForPin } from '../utils/adminPinDevice.js';
-import { shouldShowChoreToday, getTodayDateString, getDueDateStatus, formatDueDate, hasOutstandingBonusChore, canClaimBonusChore, countsTowardDailyBonus, getTransferTargets, splitStars, splitShareFor, splitHasTickedShareToday, isSplitSchedule } from '../utils/choreHelpers.js';
+import { shouldShowChoreToday, getTodayDateString, getDueDateStatus, formatDueDate, hasOutstandingBonusChore, canClaimBonusChore, countsTowardDailyBonus, getTransferTargets, splitStars, splitShareFor, splitShareDoneFor, splitHasTickedShare, isSplitSchedule } from '../utils/choreHelpers.js';
 import { createPressHold } from '../utils/pressHold.js';
 import { filterVisibleUsers, toggleHiddenUserId, pruneHiddenUserIds } from '../utils/choreUserVisibility.js';
 import { isControlHidden } from '../utils/displayControls.js';
@@ -922,9 +922,11 @@ const ChoreWidget = ({ refreshNonce = 0, hiddenControls = [] }) => {
     // A split with a ticked share is locked (issue #407): moving it would
     // pay the ticked share plus the whole chore, so Transfer is hidden
     // here as well as at the MenuItem — the server refuses it either way.
+    // The lock reads the server's split_done_user_ids, so a share ticked
+    // yesterday still locks it today.
     const canTransfer = !hideTransferChore
       && schedule.transferable !== 0
-      && !splitHasTickedShareToday(schedule, history)
+      && !splitHasTickedShare(schedule, history)
       && getTransferTargets(users, schedule.user_id, '', schedule).length > 0;
     const canSnooze = !hideSnoozeChore && schedule.can_snooze !== 0;
     // History is one person's record, so an unassigned bonus chore has none.
@@ -1238,13 +1240,17 @@ const ChoreWidget = ({ refreshNonce = 0, hiddenControls = [] }) => {
       .map(schedule => {
         const today = getTodayDateString();
         const pending = pendingToggles[`${schedule.id}:${userId}`];
+        // A split share is done once the member ticks it — on or after the
+        // split's claim date, which the server attaches as
+        // split_done_user_ids, so a share ticked yesterday still shows as
+        // done today (issue #407). Today's history alone cannot see it.
         const completed = pending !== undefined
           ? pending
           : history.some(h =>
             h.chore_schedule_id === schedule.id &&
             h.user_id === userId &&
             h.date === today
-          );
+          ) || splitShareDoneFor(schedule, userId, history, today);
 
         // A split card belongs to this column's person: ticking it is
         // theirs, and the Stars shown are their share — the chore's full
@@ -2241,7 +2247,7 @@ const ChoreWidget = ({ refreshNonce = 0, hiddenControls = [] }) => {
           anchorReference="anchorPosition"
           anchorPosition={choreMenu.position || undefined}
         >
-          {!hideTransferChore && choreMenu.schedule?.transferable !== 0 && !splitHasTickedShareToday(choreMenu.schedule, history) && getTransferTargets(users, choreMenu.schedule?.user_id, '', choreMenu.schedule).length > 0 && (
+          {!hideTransferChore && choreMenu.schedule?.transferable !== 0 && !splitHasTickedShare(choreMenu.schedule, history) && getTransferTargets(users, choreMenu.schedule?.user_id, '', choreMenu.schedule).length > 0 && (
             <MenuItem onClick={openTransferDialog}>
               <ListItemIcon><SwapHoriz fontSize="small" /></ListItemIcon>
               <ListItemText primary={t('chores:transfer.menuItem')} />

@@ -5,7 +5,7 @@ vi.mock('./timezone.js', () => ({
     getServerTimezoneSync: () => zones.server,
 }));
 
-import { shouldShowChoreToday, convertDaysToCrontab, getDueDateStatus, formatDueDate, hasOutstandingBonusChore, canClaimBonusChore, claimUserIdsToSave, compareByKey, countsTowardDailyBonus, ringsToday, getTransferTargets, splitStars, parseSplitUserIds, parseSplitShares, isSplitSchedule, splitShareFor, splitHasTickedShareToday } from './choreHelpers.js';
+import { shouldShowChoreToday, convertDaysToCrontab, getDueDateStatus, formatDueDate, hasOutstandingBonusChore, canClaimBonusChore, claimUserIdsToSave, compareByKey, countsTowardDailyBonus, ringsToday, getTransferTargets, splitStars, parseSplitUserIds, parseSplitShares, isSplitSchedule, splitShareFor, splitShareDoneFor, splitHasTickedShare, splitHasTickedShareToday } from './choreHelpers.js';
 
 // Issue #241: a follow-up counts toward the daily bonus from the day after it
 // was handed out, as the server's getTodaysRegularChoresForUser does.
@@ -224,7 +224,7 @@ describe('hasOutstandingBonusChore', () => {
 
     const TODAY = '2026-09-06';
     const bonus = (id, crontab) => ({ id, user_id: 4, visible: 1, clam_value: 1, crontab });
-    const done = (id) => ({ chore_schedule_id: id, user_id: 4, date: TODAY });
+    const done = (id) => ({ chore_schedule_id: id, user_id: 4, date: TODAY, kind: 'completion' });
 
     it('does not block on a bonus chore that is not due today', () => {
         // Thursday-only chore, uncompleted, on a Sunday: nothing is outstanding.
@@ -276,6 +276,18 @@ describe('hasOutstandingBonusChore', () => {
     it('does not block once the person ticked their split share', () => {
         const split = { id: 50, user_id: null, visible: 1, clam_value: 6, crontab: null, split_user_ids: [4, 3], split_shares: [3, 3] };
         expect(hasOutstandingBonusChore([split], [done(50)], 4, TODAY)).toBe(false);
+    });
+
+    it('does not block on a split share the server says is done, even with no history row', () => {
+        // A share ticked yesterday: today's history does not see it, but the
+        // server attaches split_done_user_ids, so the person is free again.
+        const split = { id: 50, user_id: null, visible: 1, clam_value: 6, crontab: null, split_user_ids: [4, 3], split_shares: [3, 3], split_done_user_ids: [4] };
+        expect(hasOutstandingBonusChore([split], [], 4, TODAY)).toBe(false);
+    });
+
+    it('still blocks when only the other person ticked their split share', () => {
+        const split = { id: 50, user_id: null, visible: 1, clam_value: 6, crontab: null, split_user_ids: [4, 3], split_shares: [3, 3], split_done_user_ids: [3] };
+        expect(hasOutstandingBonusChore([split], [], 4, TODAY)).toBe(true);
     });
 
     it('does not block a person who is not in the split', () => {
@@ -350,6 +362,28 @@ describe('split helpers', () => {
         expect(splitHasTickedShareToday(schedule, [{ ...ticked(4), chore_schedule_id: 51 }], today)).toBe(false);
         expect(splitHasTickedShareToday({ ...schedule, split_user_ids: null }, [ticked(4)], today)).toBe(false);
         expect(splitHasTickedShareToday(null, [ticked(4)], today)).toBe(false);
+    });
+
+    it('says a share is done per person, from the server list when present', () => {
+        const schedule = split([4, 3], [4, 3]);
+        const today = '2026-09-06';
+        const ticked = (userId, date = today, kind = 'completion') => ({ chore_schedule_id: 50, user_id: userId, date, kind });
+        // The server's list is the whole answer: a share ticked yesterday
+        // still reads as done, and the other person's share as open.
+        const done = { ...schedule, split_done_user_ids: [4] };
+        expect(splitShareDoneFor(done, 4, [], today)).toBe(true);
+        expect(splitShareDoneFor(done, 3, [], today)).toBe(false);
+        expect(splitHasTickedShare(done, [], today)).toBe(true);
+        expect(splitHasTickedShare({ ...schedule, split_done_user_ids: [] }, [], today)).toBe(false);
+        // Without the list — an older server — today's history decides.
+        expect(splitShareDoneFor(schedule, 4, [ticked(4)], today)).toBe(true);
+        expect(splitShareDoneFor(schedule, 4, [ticked(4, '2026-09-05')], today)).toBe(false);
+        expect(splitShareDoneFor(schedule, 4, [], today)).toBe(false);
+        expect(splitHasTickedShare(schedule, [ticked(3)], today)).toBe(true);
+        expect(splitHasTickedShare(schedule, [], today)).toBe(false);
+        // Not a split, or nobody in it, is never done or locked.
+        expect(splitShareDoneFor({ ...schedule, split_user_ids: null }, 4, [ticked(4)], today)).toBe(false);
+        expect(splitShareDoneFor(schedule, 2, [ticked(4)], today)).toBe(false);
     });
 });
 

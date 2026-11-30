@@ -582,3 +582,114 @@ test('returning a non-split chore to the pool is unchanged', async () => {
   await nightly();
   assert.equal((await scheduleById(scheduleId)).user_id, null);
 });
+
+test('a member cannot tick the same share twice, even on a later date', async () => {
+  const { scheduleId } = await makePoolChore({ title: 'Wash the car', clamValue: 10 });
+  const ava = await makeKid('Ava');
+  const ben = await makeKid('Ben');
+  const split = await splitSchedule(scheduleId, [ava, ben]);
+  assert.equal(split.status, 200, JSON.stringify(split.body));
+  assert.deepEqual(split.body.schedule.split_shares, [5, 5]);
+
+  // Ava ticks her share today.
+  await completeSchedule(scheduleId, ava);
+  assert.equal((await historyOf(ava)).filter((h) => h.chore_schedule_id === scheduleId).length, 1);
+
+  // The row says so: Ava's share is done, Ben's is still open.
+  const afterTick = await scheduleById(scheduleId);
+  assert.deepEqual(afterTick.split_done_user_ids, [ava]);
+
+  // Tomorrow she ticks again: refused — the share is done since the split
+  // was made, not just for today. Nothing more is paid out.
+  const tomorrow = shift(1);
+  const again = await post('/api/chores/complete', { chore_schedule_id: scheduleId, user_id: ava, date: tomorrow });
+  assert.equal(again.status, 409, JSON.stringify(again.body));
+  assert.match(again.body.error, /already completed their share/);
+  assert.equal((await historyOf(ava)).filter((h) => h.chore_schedule_id === scheduleId).length, 1);
+  assert.equal((await historyOf(ava, tomorrow)).length, 0);
+
+  // Ben's share is still open: he can tick tomorrow, for his 5 only.
+  const benTomorrow = await post('/api/chores/complete', { chore_schedule_id: scheduleId, user_id: ben, date: tomorrow });
+  assert.equal(benTomorrow.status, 200, JSON.stringify(benTomorrow.body));
+  assert.equal((await historyOf(ben, tomorrow))[0].clam_value, 5);
+  assert.deepEqual((await scheduleById(scheduleId)).split_done_user_ids, [ava, ben]);
+});
+
+test('claiming a split chore is refused', async () => {
+  const { scheduleId } = await makePoolChore({ title: 'Sweep the porch', clamValue: 10 });
+  const ava = await makeKid('Ava');
+  const ben = await makeKid('Ben');
+  const cal = await makeKid('Cal');
+  const split = await splitSchedule(scheduleId, [ava, ben]);
+  assert.equal(split.status, 200, JSON.stringify(split.body));
+
+  // A stale display still showing it in the pool cannot claim it on top
+  // of the split: Cal would hold a chore he cannot tick.
+  const claimed = await post(`/api/chore-schedules/${scheduleId}/claim`, { user_id: cal });
+  assert.equal(claimed.status, 409, JSON.stringify(claimed.body));
+  assert.match(claimed.body.error, /already split/);
+
+  // The split is untouched, and Cal holds nothing.
+  const after = await scheduleById(scheduleId);
+  assert.equal(after.user_id, null);
+  assert.deepEqual(after.split_user_ids, [ava, ben]);
+  assert.deepEqual(after.split_shares, [5, 5]);
+  assert.equal((await historyOf(cal)).length, 0);
+
+  // The split members can still tick their own shares.
+  await completeSchedule(scheduleId, ava);
+  assert.equal((await historyOf(ava))[0].clam_value, 5);
+});
+
+test('an admin PATCH that resends the same user_id keeps the split', async () => {
+  const { scheduleId } = await makePoolChore({ title: 'Wash the windows', clamValue: 10 });
+  const ava = await makeKid('Ava');
+  const ben = await makeKid('Ben');
+  const split = await splitSchedule(scheduleId, [ava, ben]);
+  assert.equal(split.status, 200, JSON.stringify(split.body));
+
+  // The schedule dialog sends user_id with every save: resending the
+  // split's own (null, the pool) while changing the due time is not a
+  // move, so the split survives the save.
+  const saved = await patch(`/api/chore-schedules/${scheduleId}`, { user_id: null, visible: 1, due_time: '18:00' });
+  assert.equal(saved.status, 200, JSON.stringify(saved.body));
+  const afterSave = await scheduleById(scheduleId);
+  assert.deepEqual(afterSave.split_user_ids, [ava, ben]);
+  assert.deepEqual(afterSave.split_shares, [5, 5]);
+  assert.equal(afterSave.pool_claimed_on, today);
+  assert.equal(afterSave.due_time, '18:00');
+
+  // The same save once a share is ticked is not refused either — nobody
+  // moved it — and the split still stands.
+  await completeSchedule(scheduleId, ava);
+  const savedAgain = await patch(`/api/chore-schedules/${scheduleId}`, { user_id: null, visible: 1, due_time: '19:00' });
+  assert.equal(savedAgain.status, 200, JSON.stringify(savedAgain.body));
+  const afterSecondSave = await scheduleById(scheduleId);
+  assert.deepEqual(afterSecondSave.split_user_ids, [ava, ben]);
+  assert.equal(afterSecondSave.due_time, '19:00');
+
+  // A real move after a tick is still refused: the lock is about moving,
+  // not about saving.
+  const moved = await patch(`/api/chore-schedules/${scheduleId}`, { user_id: 0, visible: 1 });
+  assert.equal(moved.status, 409, JSON.stringify(moved.body));
+});
+
+test('splitting an already-split chore is refused', async () => {
+  const { scheduleId } = await makePoolChore({ title: 'Mop the floor', clamValue: 10 });
+  const ava = await makeKid('Ava');
+  const ben = await makeKid('Ben');
+  const cal = await makeKid('Cal');
+  const split = await splitSchedule(scheduleId, [ava, ben]);
+  assert.equal(split.status, 200, JSON.stringify(split.body));
+
+  // A stale display still showing it in the pool cannot split it again:
+  // the new split would reset the claim date and reopen ticked shares.
+  const again = await splitSchedule(scheduleId, [ava, cal]);
+  assert.equal(again.status, 409, JSON.stringify(again.body));
+  assert.match(again.body.error, /already split/);
+
+  const after = await scheduleById(scheduleId);
+  assert.deepEqual(after.split_user_ids, [ava, ben]);
+  assert.deepEqual(after.split_shares, [5, 5]);
+  assert.equal(after.pool_claimed_on, today);
+});

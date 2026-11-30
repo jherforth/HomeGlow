@@ -70,9 +70,17 @@ export function hasOutstandingBonusChore(schedules, history, userId, today) {
         && (schedule.clam_value || 0) > 0
         && shouldShowChoreToday(schedule, today);
     })
-    .some((schedule) => !history.some((entry) => entry.chore_schedule_id === schedule.id
-      && entry.user_id === userId
-      && entry.date === today));
+    .some((schedule) => {
+      // A split share is done once the member ticks it — on or after the
+      // split's claim date, which the server attaches as
+      // split_done_user_ids, so a share ticked yesterday does not block
+      // a claim tomorrow (issue #407).
+      const inSplit = isSplitSchedule(schedule) && parseSplitUserIds(schedule.split_user_ids)?.includes(Number(userId));
+      if (inSplit) return !splitShareDoneFor(schedule, userId, history, today);
+      return !history.some((entry) => entry.chore_schedule_id === schedule.id
+        && entry.user_id === userId
+        && entry.date === today);
+    });
 }
 
 // A split bonus chore (issue #407) rides on the one pool schedule as two
@@ -118,10 +126,36 @@ export function splitShareFor(schedule, userId) {
   return shares[index];
 }
 
+// Whether a split member's share is done (issue #407): the server attaches
+// the members whose share is done (`split_done_user_ids`, a completion on
+// or after the split's claim date), so a share ticked yesterday still reads
+// as done tomorrow. Without it — an older server — fall back to today's
+// history, which is all the dashboard fetches.
+export function splitShareDoneFor(schedule, userId, history, today = getTodayDateString()) {
+  if (!isSplitSchedule(schedule)) return false;
+  if (Array.isArray(schedule.split_done_user_ids)) return schedule.split_done_user_ids.includes(Number(userId));
+  return history.some((entry) => entry.chore_schedule_id === schedule.id
+    && entry.user_id === userId
+    && entry.kind === 'completion'
+    && entry.date === today);
+}
+
+// Whether any share of a split has been ticked (issue #407): the split is
+// locked once a share is ticked, so the dashboard hides Transfer for it.
+// Reads the server's `split_done_user_ids` when present, so a share ticked
+// yesterday still locks the split tomorrow; without it, falls back to
+// today's history.
+export function splitHasTickedShare(schedule, history, today = getTodayDateString()) {
+  if (!isSplitSchedule(schedule)) return false;
+  if (Array.isArray(schedule.split_done_user_ids)) return schedule.split_done_user_ids.length > 0;
+  return splitHasTickedShareToday(schedule, history, today);
+}
+
 // Whether any share of a split has been ticked today (issue #407): the
 // split is locked once a share is ticked, so the dashboard hides Transfer
-// for it. `history` is today's history rows; the server is the backstop
-// for a tick from an earlier day, which this history does not see.
+// for it. `history` is today's history rows; a tick from an earlier day is
+// invisible here, which is what `splitHasTickedShare` (above, reading the
+// server's `split_done_user_ids`) is for.
 export function splitHasTickedShareToday(schedule, history, today = getTodayDateString()) {
   if (!isSplitSchedule(schedule)) return false;
   return history.some((entry) => entry.chore_schedule_id === schedule.id
