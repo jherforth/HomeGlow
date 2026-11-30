@@ -2638,7 +2638,7 @@ async function dailyBackgroundProcessing() {
     // next period starts fresh, and an undone one was logged as one miss on
     // its last day, above (services/anyDayChores.js).
     const schedulesToPrune = db.prepare(`
-      SELECT cs.id, cs.chore_id, cs.user_id, cs.parent_schedule_id, c.title
+      SELECT cs.id, cs.chore_id, cs.user_id, cs.parent_schedule_id, cs.split_user_ids, cs.one_time_after_history_id, c.title
       FROM chore_schedules cs
       JOIN chores c ON cs.chore_id = c.id
       LEFT JOIN chore_schedules ps ON ps.id = cs.parent_schedule_id
@@ -2653,7 +2653,22 @@ async function dailyBackgroundProcessing() {
           )
           OR (ps.duration = 'any-day' AND cs.due_date IS NOT NULL AND cs.due_date < ?)
         )
-    `).all(today);
+    `).all(today).filter((schedule) => {
+      // A split schedule is done only when every person in the split has
+      // ticked their share: one person's completion must not prune the
+      // schedule out from under the others (issue #407). A partially done
+      // split is left for the split return below, which keeps it split
+      // while a share is still open; a fully done one is pruned here
+      // like any completed one-time chore.
+      const ids = parseSplitUserIds(schedule.split_user_ids);
+      if (ids === null) return true;
+      const completed = new Set(db.prepare(`
+        SELECT user_id FROM chore_history
+        WHERE chore_schedule_id = ? AND kind = 'completion'
+          AND (? IS NULL OR id > ?)
+      `).all(schedule.id, schedule.one_time_after_history_id, schedule.one_time_after_history_id).map((row) => row.user_id));
+      return ids.every((id) => completed.has(id));
+    });
     console.log(`Found ${schedulesToPrune.length} completed one-time chores to prune`);
 
     // A sticky chore's card keeps its history with the chore: the rows move
@@ -2772,6 +2787,50 @@ async function dailyBackgroundProcessing() {
       returnedBonusSchedules: claimedBonusSchedules,
     }
 
+    // A split bonus chore returns to one chore in the pool every night.
+    // It is unassigned (user_id NULL), so neither of the returns above
+    // catches it: the split is what marks it, so the split is cleared
+    // here along with the claim marker. A share already ticked today
+    // stays earned — only the open split is cleared, never the history.
+    // A half-done ONE-TIME split does not return (issue #407): while any
+    // share is ticked and another is still open, clearing the split
+    // would put the whole chore back in the pool, and the next night the
+    // prune would take it as "done" on the one ticked share. It stays
+    // split until every share is ticked, when the prune takes it as it
+    // already does; untouched, it returns like any other split. A
+    // recurring split still returns every night — tomorrow is a new day
+    // of the chore, worth its full Stars again.
+    const splitBonusSchedules = db.prepare(`
+      SELECT cs.id,
+        cs.crontab,
+        cs.split_user_ids,
+        cs.pool_claimed_on,
+        c.title
+      FROM chore_schedules cs
+      JOIN chores c ON cs.chore_id = c.id
+      WHERE cs.visible = 1
+        AND c.clam_value > 0
+        AND cs.pool_claimed_on IS NOT NULL
+        AND cs.split_user_ids IS NOT NULL;
+    `).all();
+    console.log(`Found ${splitBonusSchedules.length} split bonus chores to return to the pool`);
+    let returnedSplitCount = 0;
+    const returnedSplitSchedules = [];
+    for (const schedule of splitBonusSchedules) {
+      if (!schedule.crontab && splitHasTickedShare(schedule)) {
+        console.log(`Keeping split schedule ID ${schedule.id}: "${schedule.title}" with the split — a share is ticked and another is still open`);
+        continue;
+      }
+      db.prepare('UPDATE chore_schedules SET split_user_ids = NULL, split_shares = NULL, pool_claimed_on = NULL WHERE id = ?').run(schedule.id);
+      console.log(`Returned schedule ID ${schedule.id}: "${schedule.title}" to the bonus pool (split cleared)`);
+      returnedSplitCount++;
+      returnedSplitSchedules.push(schedule);
+    }
+    results = {
+      ...results,
+      returnedSplitSchedulesCount: returnedSplitCount,
+      returnedSplitSchedules,
+    }
 
     // Sticky schedules: today's one-time child for each until-completed and
     // once-completed parent that fires today and has none open yet.
@@ -3599,8 +3658,18 @@ fastify.delete('/api/chores/:id', async (request, reply) => {
 // Chore Schedules routes
 // A schedule row as the API sends it: `claim_user_ids` is its chore's list of
 // who it is offered to, or null for everyone (issue #403,
-// utils/choreClaimers.js).
-const withClaimUserIds = (row) => ({ ...row, claim_user_ids: choreClaimers.parseClaimUserIds(row.claim_user_ids) });
+// utils/choreClaimers.js); `split_user_ids` / `split_shares` are the split
+// (issue #407), parallel lists or null when the chore is not split, and
+// `split_done_user_ids` the split members whose share is done (a completion
+// on or after the split's claim date), so the dashboard shows a share
+// ticked yesterday as done today and hides Transfer for a locked split.
+const withScheduleLists = (row) => ({
+  ...row,
+  claim_user_ids: choreClaimers.parseClaimUserIds(row.claim_user_ids),
+  split_user_ids: parseSplitUserIds(row.split_user_ids),
+  split_shares: parseSplitShares(row.split_shares),
+  split_done_user_ids: splitDoneUserIds(row),
+});
 
 fastify.get('/api/chore-schedules', async (request, reply) => {
   try {
@@ -3644,7 +3713,7 @@ fastify.get('/api/chore-schedules', async (request, reply) => {
     }
 
     const rows = db.prepare(query).all(...params);
-    return rows.map(withClaimUserIds);
+    return rows.map(withScheduleLists);
   } catch (error) {
     console.error('Error fetching chore schedules:', error);
     reply.status(500).send({ error: 'Failed to fetch chore schedules' });
@@ -3658,7 +3727,7 @@ fastify.get('/api/chore-schedules/:id', async (request, reply) => {
     if (!row) {
       return reply.status(404).send({ error: 'Schedule not found' });
     }
-    return withClaimUserIds(row);
+    return withScheduleLists(row);
   } catch (error) {
     console.error('Error fetching schedule:', error);
     reply.status(500).send({ error: 'Failed to fetch schedule' });
@@ -3891,9 +3960,22 @@ fastify.patch('/api/chore-schedules/:id', async (request, reply) => {
       }
     }
 
-    const existingSchedule = db.prepare('SELECT id, chore_id, user_id, crontab, duration, interval, snoozed_until, due_time, expire_minutes, created_at, week_interval, week_anchor FROM chore_schedules WHERE id = ?').get(id);
+    const existingSchedule = db.prepare('SELECT id, chore_id, user_id, crontab, duration, interval, snoozed_until, due_time, expire_minutes, created_at, week_interval, week_anchor, split_user_ids, split_shares, pool_claimed_on FROM chore_schedules WHERE id = ?').get(id);
     if (!existingSchedule) {
       return reply.status(404).send({ error: 'Schedule not found' });
+    }
+
+    // `user_id` counts as a move only when it differs from the schedule's
+    // current one (issue #407): the schedule dialog sends `user_id` with
+    // every save, so an untouched split would otherwise read as a move —
+    // quietly ending the split, or answering 409 once a share is ticked,
+    // though nobody moved it. `null` is "no assignee" as the dialog sends
+    // it; `0` is the Transfer dialog's explicit "back to the pool", which
+    // IS a move even for a split schedule that already has no assignee.
+    const nextUserId = user_id === undefined ? existingSchedule.user_id : (Number(user_id) || null);
+    const isMove = user_id !== undefined && (user_id === 0 || user_id === '0' || nextUserId !== existingSchedule.user_id);
+    if (isMove && splitHasTickedShare(existingSchedule)) {
+      return reply.status(409).send({ error: 'This split chore cannot be moved once a share has been completed' });
     }
 
     // A transfer from the dashboard (`transfer: true`, the widget's Transfer
@@ -3980,12 +4062,19 @@ fastify.patch('/api/chore-schedules/:id', async (request, reply) => {
     }
 
     if (chore_id !== undefined) { updates.push('chore_id = ?'); params.push(chore_id); }
-    if (user_id !== undefined) {
-      updates.push('user_id = ?'); params.push(user_id || null);
+    // Only a real move reassigns: resending the current `user_id` (the
+    // schedule dialog does, on every save) leaves the assignment — and a
+    // split — exactly as it was (issue #407).
+    if (isMove) {
+      updates.push('user_id = ?'); params.push(nextUserId);
       // Back to the pool: the claim is over, so the marker goes with it.
       // Any other move keeps the marker — a claimed chore transferred to
       // another kid still returns at the nightly cleanup.
-      if (!user_id) updates.push('pool_claimed_on = NULL');
+      if (!nextUserId) updates.push('pool_claimed_on = NULL');
+      // A split ends when the chore moves: back to the pool releases the
+      // whole split, and handing it to one person gives them the whole
+      // chore at its full Stars.
+      if (existingSchedule.split_user_ids) updates.push('split_user_ids = NULL', 'split_shares = NULL');
     }
     if (crontab !== undefined) { updates.push('crontab = ?'); params.push(crontab || null); }
     // Made one-time: what it was done before doesn't make it done now (the
@@ -4050,22 +4139,19 @@ fastify.patch('/api/chore-schedules/:id', async (request, reply) => {
     // daily bonus. The alternative "keep reward" choice persists
     // `transfer_bonus_clams` (threaded above), paid out when the moved chore is
     // completed.
-    if (user_id !== undefined) {
+    if (isMove) {
       const previousUserId = existingSchedule.user_id;
-      const nextUserId = user_id || null;
-      if (previousUserId !== nextUserId) {
-        const today = getTodayLocalDateString();
-        if (previousUserId) {
-          awardDailyRegularBonusIfDue(previousUserId, today);
+      const today = getTodayLocalDateString();
+      if (previousUserId) {
+        awardDailyRegularBonusIfDue(previousUserId, today);
+      }
+      if (nextUserId) {
+        if (revoke_daily_bonus === true) {
+          revokeDailyRegularBonus(nextUserId, today);
         }
-        if (nextUserId) {
-          if (revoke_daily_bonus === true) {
-            revokeDailyRegularBonus(nextUserId, today);
-          }
-          // Revoke-then-award is idempotent: if the receiver's due set is
-          // somehow still complete, the bonus is immediately re-awarded.
-          awardDailyRegularBonusIfDue(nextUserId, today);
-        }
+        // Revoke-then-award is idempotent: if the receiver's due set is
+        // somehow still complete, the bonus is immediately re-awarded.
+        awardDailyRegularBonusIfDue(nextUserId, today);
       }
     }
 
@@ -4111,6 +4197,128 @@ fastify.patch('/api/chore-schedules/:id', async (request, reply) => {
   }
 });
 
+// A split bonus chore (issue #407) rides on the one pool schedule as two
+// parallel JSON lists, modelled on prize_offers.split_user_ids:
+// `split_user_ids` who shares it and `split_shares` how many Stars each
+// gets, in the same order. NULL is not split. Both parse leniently: a
+// stored value that is not a list of ids / shares is treated as no split,
+// so a half-written row can never hand out a share to the wrong person.
+function parseSplitUserIds(stored) {
+  if (stored === null || stored === undefined || stored === '') return null;
+  let list = stored;
+  if (typeof stored === 'string') {
+    try { list = JSON.parse(stored); } catch { return null; }
+  }
+  if (!Array.isArray(list)) return null;
+  const ids = [...new Set(list.filter((id) => Number.isInteger(id) && id > 0))];
+  return ids.length > 0 ? ids : null;
+}
+
+function parseSplitShares(stored) {
+  if (stored === null || stored === undefined || stored === '') return null;
+  let list = stored;
+  if (typeof stored === 'string') {
+    try { list = JSON.parse(stored); } catch { return null; }
+  }
+  if (!Array.isArray(list)) return null;
+  const shares = list.filter((share) => Number.isInteger(share) && share >= 0);
+  return shares.length === list.length ? shares : null;
+}
+
+// One open bonus chore per kid, shared by the claim route and the split
+// route: an assigned bonus chore due today that is not completed today
+// blocks another claim — and a split share open today counts the same, so
+// a second display cannot race past it. The widget runs the same test
+// first (choreHelpers.hasOutstandingBonusChore); only the server sees
+// every display. The routine check lives beside this, not in it: a
+// routine's schedules are refused by the caller, never counted here.
+function hasOutstandingBonusChore(userId, today) {
+  const now = new Date();
+  const assigned = db.prepare(`
+    SELECT cs.*, c.clam_value
+    FROM chore_schedules cs JOIN chores c ON cs.chore_id = c.id
+    WHERE cs.user_id = ? AND cs.visible = 1 AND c.clam_value > 0
+  `).all(userId);
+  // A split schedule is unassigned (user_id NULL) but claimed for several
+  // people; each person in it holds an open bonus chore until they tick
+  // their own share.
+  const split = db.prepare(`
+    SELECT cs.*, c.clam_value
+    FROM chore_schedules cs JOIN chores c ON cs.chore_id = c.id
+    WHERE cs.visible = 1 AND c.clam_value > 0 AND cs.split_user_ids IS NOT NULL
+  `).all().filter((row) => {
+    const ids = parseSplitUserIds(row.split_user_ids);
+    return ids !== null && ids.includes(Number(userId));
+  });
+  const completions = db.prepare(`
+    SELECT chore_schedule_id, date FROM chore_history
+    WHERE user_id = ? AND kind = 'completion'
+  `).all(userId);
+  const completedToday = new Set(completions.filter((row) => row.date === today).map((row) => row.chore_schedule_id));
+  const outstanding = (row, isSplit) => {
+    if (isSplit) {
+      // A split share is done once the member ticks it — on or after the
+      // split's claim date, not just today (issue #407): a half-done
+      // one-time split stays split past midnight, so a today-only check
+      // would count a finished share as open and block the next claim.
+      const since = row.pool_claimed_on || today;
+      if (completions.some((completion) => completion.chore_schedule_id === row.id && completion.date >= since)) return false;
+    } else if (completedToday.has(row.id)) return false;
+    if (row.snoozed_until && new Date(row.snoozed_until) > now) return false;
+    if (!row.crontab) return true;
+    try {
+      return scheduleFiresOnDate(row, today);
+    } catch {
+      return false;
+    }
+  };
+  return assigned.some((row) => outstanding(row, false)) || split.some((row) => outstanding(row, true));
+}
+
+// The Stars a person earns for ticking a schedule: their share of a split,
+// or the chore's full Stars when it is not split. Someone not in a split
+// never reaches here — completing refuses them first (below).
+function splitShareForUser(schedule, userId) {
+  const ids = parseSplitUserIds(schedule.split_user_ids);
+  if (ids === null) return null;
+  const index = ids.indexOf(Number(userId));
+  if (index === -1) return null;
+  const shares = parseSplitShares(schedule.split_shares);
+  if (shares === null || shares.length !== ids.length) return null;
+  return shares[index];
+}
+
+// The split members whose share is done (issue #407): a completion by
+// them on this schedule on or after the split's claim date. One rule for
+// "this member's share is done", used by completing, the one-open-bonus
+// check, the dashboard's done state and the Transfer lock. The date is
+// the split's, not today's: a half-done one-time split stays split past
+// midnight, so a member who ticked yesterday must still read as done
+// tomorrow — otherwise they could tick the same share again and the
+// dashboard would show their card as not done.
+function splitDoneUserIds(schedule) {
+  const ids = parseSplitUserIds(schedule.split_user_ids);
+  if (ids === null) return [];
+  const since = schedule.pool_claimed_on || getTodayLocalDateString();
+  const completed = db.prepare(`
+    SELECT user_id FROM chore_history
+    WHERE chore_schedule_id = ? AND kind = 'completion' AND date >= ?
+  `).all(schedule.id, since).map((row) => row.user_id);
+  return ids.filter((id) => completed.includes(Number(id)));
+}
+
+// Whether any share of a split has been ticked since the split was made
+// (issue #407): a completion by a split member on or after the split's
+// claim date locks the split — it can no longer be handed to one person
+// or released to the pool, or the ticked share plus the whole chore
+// would pay out more than the chore is worth. The date is the split's,
+// not today's: a half-done one-time split stays split past midnight
+// (the nightly return below), so a today-only check would leave the
+// same hole open the next day.
+function splitHasTickedShare(schedule) {
+  return splitDoneUserIds(schedule).length > 0;
+}
+
 // Claiming a bonus chore from the pool is its own route, not a plain
 // assignment: the widget used to claim with PATCH /api/chore-schedules/:id
 // {user_id, visible: 1}, the same request an admin uses to assign a chore
@@ -4151,6 +4359,13 @@ fastify.post('/api/chore-schedules/:id/claim', async (request, reply) => {
     if (schedule.user_id !== null) {
       return reply.status(409).send({ error: 'This chore is already assigned' });
     }
+    // A split chore is already claimed, one share per person (issue #407):
+    // a stale display still showing it in the pool must not claim it on
+    // top of the split, or the claimer would hold a chore they cannot tick
+    // and the nightly return would never take it back.
+    if (parseSplitUserIds(schedule.split_user_ids) !== null) {
+      return reply.status(409).send({ error: 'This chore is already split among several people' });
+    }
     if (!schedule.visible) {
       return reply.status(409).send({ error: 'This chore is not available to claim' });
     }
@@ -4171,27 +4386,7 @@ fastify.post('/api/chore-schedules/:id/claim', async (request, reply) => {
     // the widget runs first (hasOutstandingBonusChore), here so a second
     // display cannot race past it.
     const today = getTodayLocalDateString();
-    const assigned = db.prepare(`
-      SELECT cs.*, c.clam_value
-      FROM chore_schedules cs JOIN chores c ON cs.chore_id = c.id
-      WHERE cs.user_id = ? AND cs.visible = 1 AND c.clam_value > 0
-    `).all(parsedUserId);
-    const completedToday = new Set(db.prepare(`
-      SELECT chore_schedule_id FROM chore_history
-      WHERE user_id = ? AND date = ? AND kind = 'completion'
-    `).all(parsedUserId, today).map((row) => row.chore_schedule_id));
-    const now = new Date();
-    const outstanding = assigned.some((row) => {
-      if (completedToday.has(row.id)) return false;
-      if (row.snoozed_until && new Date(row.snoozed_until) > now) return false;
-      if (!row.crontab) return true;
-      try {
-        return scheduleFiresOnDate(row, today);
-      } catch {
-        return false;
-      }
-    });
-    if (outstanding) {
+    if (hasOutstandingBonusChore(parsedUserId, today)) {
       return reply.status(409).send({ error: 'This person already has an outstanding bonus chore' });
     }
 
@@ -4201,7 +4396,7 @@ fastify.post('/api/chore-schedules/:id/claim', async (request, reply) => {
     // daily "all regular chores done" bonus is re-checked for the new
     // owner, as PATCH does.
     awardDailyRegularBonusIfDue(parsedUserId, today);
-    return withClaimUserIds(db.prepare(`
+    return withScheduleLists(db.prepare(`
       SELECT cs.*, c.title, c.description, c.clam_value, c.icon, c.claim_user_ids
       FROM chore_schedules cs JOIN chores c ON cs.chore_id = c.id
       WHERE cs.id = ?
@@ -4209,6 +4404,130 @@ fastify.post('/api/chore-schedules/:id/claim', async (request, reply) => {
   } catch (error) {
     console.error('Error claiming schedule:', error);
     reply.status(500).send({ error: 'Failed to claim chore' });
+  }
+});
+
+// Splitting a bonus chore's Stars: the base share is the floor of the
+// total over the people, and the leftover Stars go one each to the first
+// people in the order given — 10 over 2 is 5 and 5, 7 over 2 is 4 and 3,
+// 10 over 3 is 4, 3 and 3. The same rule runs in the widget
+// (utils/choreHelpers.js splitStars) so the picker shows exactly what the
+// server will assign.
+function splitStars(total, count) {
+  const base = Math.floor(total / count);
+  const remainder = total % count;
+  return Array.from({ length: count }, (_, i) => base + (i < remainder ? 1 : 0));
+}
+
+// Splitting a bonus chore from the pool among several people. The one pool
+// schedule stays put: the split rides on it as `split_user_ids` /
+// `split_shares` (two parallel JSON lists, modelled on
+// prize_offers.split_user_ids), with the claim marker carrying today's
+// date, so the nightly cleanup returns it to one chore again. Each
+// person's share is theirs to tick — completing writes their share to
+// their history row (chore_history.clam_value is already per row), so the
+// chore keeps its definition, icon, follow-ups, list and history. At
+// least two people are required — one person claiming is the claim route,
+// not a split — and a split is refused when any share would be 0 Stars
+// (more people than Stars).
+fastify.post('/api/chore-schedules/:id/split-assign', async (request, reply) => {
+  const { id } = request.params;
+  const userIds = request.body?.userIds;
+  if (!Array.isArray(userIds) || userIds.length < 2) {
+    return reply.status(400).send({ error: 'userIds must list at least two people to split a bonus chore' });
+  }
+  const parsedUserIds = [];
+  for (const raw of userIds) {
+    const parsed = parseInt(raw, 10);
+    if (Number.isNaN(parsed) || parsed <= 0) {
+      return reply.status(400).send({ error: 'userIds must be household user ids' });
+    }
+    if (!parsedUserIds.includes(parsed)) parsedUserIds.push(parsed);
+  }
+  if (parsedUserIds.length < 2) {
+    return reply.status(400).send({ error: 'userIds must list at least two different people to split a bonus chore' });
+  }
+  try {
+    for (const userId of parsedUserIds) {
+      const user = db.prepare('SELECT id FROM users WHERE id = ?').get(userId);
+      if (!user) {
+        return reply.status(404).send({ error: `User not found: ${userId}` });
+      }
+    }
+    const schedule = db.prepare(`
+      SELECT cs.*, c.title, c.description, c.clam_value, c.icon, c.claim_user_ids
+      FROM chore_schedules cs JOIN chores c ON cs.chore_id = c.id
+      WHERE cs.id = ?
+    `).get(id);
+    if (!schedule) {
+      return reply.status(404).send({ error: 'Schedule not found' });
+    }
+    // A routine's schedules belong to the routine: assigning one by hand
+    // is refused on PATCH the same way.
+    const owner = routineOwning(schedule.chore_id);
+    if (owner) return refuseRoutineEdit(reply, owner);
+    if (schedule.user_id !== null) {
+      return reply.status(409).send({ error: 'This chore is already assigned' });
+    }
+    // Already split: a stale display still showing it in the pool must not
+    // split it again on top of the first split (issue #407) — the new split
+    // would reset the claim date, so the first split's ticked shares would
+    // read as open again.
+    if (parseSplitUserIds(schedule.split_user_ids) !== null) {
+      return reply.status(409).send({ error: 'This chore is already split among several people' });
+    }
+    if (!schedule.visible) {
+      return reply.status(409).send({ error: 'This chore is not available to split' });
+    }
+    if (!(schedule.clam_value > 0)) {
+      return reply.status(409).send({ error: 'Only bonus chores can be split from the pool' });
+    }
+    // A share of 0 Stars is not a bonus chore: splitting fewer Stars
+    // than people would hand someone a 0-Star copy that counts toward
+    // their daily bonus and never returns to the pool.
+    if (parsedUserIds.length > schedule.clam_value) {
+      return reply.status(400).send({ error: `Splitting ${schedule.clam_value} Stars among ${parsedUserIds.length} people would leave someone with 0 Stars` });
+    }
+    // Offered to some people only (issue #403): every person in the split
+    // must be on the chore's list, as a claim is. Checked here as well as
+    // in the widget, so another display or a direct request can't get
+    // past it.
+    for (const userId of parsedUserIds) {
+      if (!choreClaimers.mayClaim(schedule.claim_user_ids, userId)) {
+        return reply.status(403).send({ error: 'This chore is not offered to this person', code: 'CHORE_NOT_OFFERED' });
+      }
+    }
+
+    // One open bonus chore per kid, the same test the claim route runs:
+    // an assigned bonus chore due today that is not completed today blocks
+    // the split for that person, so a second display cannot race past it.
+    const today = getTodayLocalDateString();
+    for (const userId of parsedUserIds) {
+      if (hasOutstandingBonusChore(userId, today)) {
+        const name = db.prepare('SELECT username FROM users WHERE id = ?').get(userId)?.username || userId;
+        return reply.status(409).send({ error: `${name} already has an outstanding bonus chore` });
+      }
+    }
+
+    const amounts = splitStars(schedule.clam_value, parsedUserIds.length);
+    // One schedule, one update: the split never leaves half the family
+    // assigned, and there is nothing else to collect on undo.
+    db.prepare('UPDATE chore_schedules SET pool_claimed_on = ?, split_user_ids = ?, split_shares = ? WHERE id = ?')
+      .run(today, JSON.stringify(parsedUserIds), JSON.stringify(amounts), id);
+    // Splitting assigns someone's set the same way claiming does: the
+    // daily "all regular chores done" bonus is re-checked for each new
+    // holder, as the claim route does.
+    for (const userId of parsedUserIds) {
+      awardDailyRegularBonusIfDue(userId, today);
+    }
+    return { success: true, schedule: withScheduleLists(db.prepare(`
+      SELECT cs.*, c.title, c.description, c.clam_value, c.icon, c.claim_user_ids
+      FROM chore_schedules cs JOIN chores c ON cs.chore_id = c.id
+      WHERE cs.id = ?
+    `).get(id)) };
+  } catch (error) {
+    console.error('Error splitting schedule:', error);
+    reply.status(500).send({ error: 'Failed to split bonus chore' });
   }
 });
 
@@ -4711,6 +5030,24 @@ function completeChoreSchedule(input) {
     return { status: 400, error: 'Schedule is not visible' };
   }
 
+  // Only people in the split can tick it (issue #407): anyone else would
+  // earn the chore's full Stars on top of the shares already paid out.
+  // The card is no longer in the pool, so the dashboard cannot reach
+  // this — but the API can, and a 409 closes it.
+  const splitIds = parseSplitUserIds(schedule.split_user_ids);
+  if (splitIds !== null && !splitIds.includes(Number(user_id))) {
+    return { status: 409, error: 'Only people in the split can complete this chore' };
+  }
+
+  // A split member's share is done once they tick it — on or after the
+  // split's claim date, not just today (issue #407): a half-done one-time
+  // split stays split past midnight, so a today-only duplicate check
+  // would let them tick the same share again tomorrow and pay the chore
+  // twice over. The per-date check below still catches a same-day tick.
+  if (splitIds !== null && splitDoneUserIds(schedule).includes(Number(user_id))) {
+    return { status: 409, error: 'This person has already completed their share of the split' };
+  }
+
   // A 'missed' row must not block completion (retroactive catch-up is
   // legitimate); it is replaced by the completion below (issue #72).
   const existing = db.prepare("SELECT id FROM chore_history WHERE chore_schedule_id = ? AND user_id = ? AND date = ? AND kind <> 'missed'").get(chore_schedule_id, user_id, date);
@@ -4727,10 +5064,15 @@ function completeChoreSchedule(input) {
 
   // One transaction: the completion and the follow-ups it hands on are
   // written together or not at all (issue #241).
+  // A split share earns only that person's share: the history row carries
+  // their Stars, not the chore's full Stars (issue #407). The chore's
+  // follow-ups are still handed on per their rule, guarded per person
+  // against duplicates (createFollowupsForCompletion).
+  const earnedClams = splitShareForUser(schedule, user_id) ?? schedule.clam_value;
   const recordCompletion = db.transaction(() => {
     db.prepare("DELETE FROM chore_history WHERE chore_schedule_id = ? AND user_id = ? AND date = ? AND kind = 'missed'").run(chore_schedule_id, user_id, date);
     db.prepare("INSERT INTO chore_history (user_id, chore_schedule_id, date, clam_value, title, kind, approved_late) VALUES (?, ?, ?, ?, ?, 'completion', ?)")
-      .run(user_id, chore_schedule_id, date, schedule.clam_value, schedule.title, late ? 1 : 0);
+      .run(user_id, chore_schedule_id, date, earnedClams, schedule.title, late ? 1 : 0);
 
     // Pay out a pending transfer bonus (attached by the parent when moving
     // this chore to a kid whose day was already complete) and clear it so it
@@ -4767,7 +5109,7 @@ function completeChoreSchedule(input) {
     userId: user_id,
     choreId: schedule.chore_id,
     scheduleId: chore_schedule_id,
-    clamValue: schedule.clam_value,
+    clamValue: earnedClams,
     date,
   });
 

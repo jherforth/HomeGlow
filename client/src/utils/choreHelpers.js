@@ -62,12 +62,105 @@ export function ringsToday(schedule, today = getTodayDateString()) {
 
 export function hasOutstandingBonusChore(schedules, history, userId, today) {
   return schedules
-    .filter((schedule) => schedule.user_id === userId
-      && (schedule.clam_value || 0) > 0
-      && shouldShowChoreToday(schedule, today))
-    .some((schedule) => !history.some((entry) => entry.chore_schedule_id === schedule.id
-      && entry.user_id === userId
-      && entry.date === today));
+    .filter((schedule) => {
+      // A split share open today counts the same as an assigned bonus
+      // chore: the person is holding it until they tick their own share.
+      const inSplit = isSplitSchedule(schedule) && parseSplitUserIds(schedule.split_user_ids)?.includes(Number(userId));
+      return (schedule.user_id === userId || inSplit)
+        && (schedule.clam_value || 0) > 0
+        && shouldShowChoreToday(schedule, today);
+    })
+    .some((schedule) => {
+      // A split share is done once the member ticks it — on or after the
+      // split's claim date, which the server attaches as
+      // split_done_user_ids, so a share ticked yesterday does not block
+      // a claim tomorrow (issue #407).
+      const inSplit = isSplitSchedule(schedule) && parseSplitUserIds(schedule.split_user_ids)?.includes(Number(userId));
+      if (inSplit) return !splitShareDoneFor(schedule, userId, history, today);
+      return !history.some((entry) => entry.chore_schedule_id === schedule.id
+        && entry.user_id === userId
+        && entry.date === today);
+    });
+}
+
+// A split bonus chore (issue #407) rides on the one pool schedule as two
+// parallel lists, modelled on prize_offers.split_user_ids: `split_user_ids`
+// who shares it and `split_shares` how many Stars each gets, in the same
+// order. NULL is not split. Both parse leniently: a stored value that is
+// not a list of ids / shares is treated as no split.
+export function parseSplitUserIds(stored) {
+  if (stored === null || stored === undefined || stored === '') return null;
+  let list = stored;
+  if (typeof stored === 'string') {
+    try { list = JSON.parse(stored); } catch { return null; }
+  }
+  if (!Array.isArray(list)) return null;
+  const ids = [...new Set(list.filter((id) => Number.isInteger(id) && id > 0))];
+  return ids.length > 0 ? ids : null;
+}
+
+export function parseSplitShares(stored) {
+  if (stored === null || stored === undefined || stored === '') return null;
+  let list = stored;
+  if (typeof stored === 'string') {
+    try { list = JSON.parse(stored); } catch { return null; }
+  }
+  if (!Array.isArray(list)) return null;
+  const shares = list.filter((share) => Number.isInteger(share) && share >= 0);
+  return shares.length === list.length ? shares : null;
+}
+
+export function isSplitSchedule(schedule) {
+  return parseSplitUserIds(schedule?.split_user_ids) !== null;
+}
+
+// The Stars a person earns for ticking a schedule: their share of a split,
+// or null when it is not split (or they are not in it).
+export function splitShareFor(schedule, userId) {
+  const ids = parseSplitUserIds(schedule?.split_user_ids);
+  if (ids === null) return null;
+  const index = ids.indexOf(Number(userId));
+  if (index === -1) return null;
+  const shares = parseSplitShares(schedule.split_shares);
+  if (shares === null || shares.length !== ids.length) return null;
+  return shares[index];
+}
+
+// Whether a split member's share is done (issue #407): the server attaches
+// the members whose share is done (`split_done_user_ids`, a completion on
+// or after the split's claim date), so a share ticked yesterday still reads
+// as done tomorrow. Without it — an older server — fall back to today's
+// history, which is all the dashboard fetches.
+export function splitShareDoneFor(schedule, userId, history, today = getTodayDateString()) {
+  if (!isSplitSchedule(schedule)) return false;
+  if (Array.isArray(schedule.split_done_user_ids)) return schedule.split_done_user_ids.includes(Number(userId));
+  return history.some((entry) => entry.chore_schedule_id === schedule.id
+    && entry.user_id === userId
+    && entry.kind === 'completion'
+    && entry.date === today);
+}
+
+// Whether any share of a split has been ticked (issue #407): the split is
+// locked once a share is ticked, so the dashboard hides Transfer for it.
+// Reads the server's `split_done_user_ids` when present, so a share ticked
+// yesterday still locks the split tomorrow; without it, falls back to
+// today's history.
+export function splitHasTickedShare(schedule, history, today = getTodayDateString()) {
+  if (!isSplitSchedule(schedule)) return false;
+  if (Array.isArray(schedule.split_done_user_ids)) return schedule.split_done_user_ids.length > 0;
+  return splitHasTickedShareToday(schedule, history, today);
+}
+
+// Whether any share of a split has been ticked today (issue #407): the
+// split is locked once a share is ticked, so the dashboard hides Transfer
+// for it. `history` is today's history rows; a tick from an earlier day is
+// invisible here, which is what `splitHasTickedShare` (above, reading the
+// server's `split_done_user_ids`) is for.
+export function splitHasTickedShareToday(schedule, history, today = getTodayDateString()) {
+  if (!isSplitSchedule(schedule)) return false;
+  return history.some((entry) => entry.chore_schedule_id === schedule.id
+    && entry.kind === 'completion'
+    && entry.date === today);
 }
 
 /**
@@ -96,6 +189,21 @@ export function claimUserIdsToSave(picked, people, { bonus, nobody }) {
   if (picked.length === 0) return nobody ? [] : null;
   if (people.every((person) => picked.includes(person.id))) return null;
   return picked;
+}
+
+/**
+ * Splitting a bonus chore's Stars among `count` people: the base share is
+ * the floor of the total over the people, and the leftover Stars go one
+ * each to the first people in the order given — 10 over 2 is [5, 5], 7
+ * over 2 is [4, 3], 10 over 3 is [4, 3, 3]. The server runs the same
+ * rule (index.js splitStars), so the picker shows exactly what the
+ * split will assign. Returns one amount per person, in selection order.
+ */
+export function splitStars(total, count) {
+  if (!Number.isInteger(count) || count < 1) return [];
+  const base = Math.floor(total / count);
+  const remainder = total % count;
+  return Array.from({ length: count }, (_, i) => base + (i < remainder ? 1 : 0));
 }
 
 export function getTodayDateString() {

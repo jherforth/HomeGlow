@@ -532,6 +532,7 @@
     "items": {
       "addChore": "Añadir una tarea",
       "transferChore": "Transferir una tarea a otra persona",
+      "splitChore": "Repartir las Estrellas de una tarea extra entre varias personas",
       "snoozeChore": "Posponer una tarea",
       "prizeApproval": "Aprobar o rechazar solicitudes de premios",
       "quickSpend": "Gastar {{points}} desde un perfil",

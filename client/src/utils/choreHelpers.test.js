@@ -5,7 +5,7 @@ vi.mock('./timezone.js', () => ({
     getServerTimezoneSync: () => zones.server,
 }));
 
-import { shouldShowChoreToday, convertDaysToCrontab, getDueDateStatus, formatDueDate, hasOutstandingBonusChore, canClaimBonusChore, claimUserIdsToSave, compareByKey, countsTowardDailyBonus, ringsToday, getTransferTargets } from './choreHelpers.js';
+import { shouldShowChoreToday, convertDaysToCrontab, getDueDateStatus, formatDueDate, hasOutstandingBonusChore, canClaimBonusChore, claimUserIdsToSave, compareByKey, countsTowardDailyBonus, ringsToday, getTransferTargets, splitStars, parseSplitUserIds, parseSplitShares, isSplitSchedule, splitShareFor, splitShareDoneFor, splitHasTickedShare, splitHasTickedShareToday } from './choreHelpers.js';
 
 // Issue #241: a follow-up counts toward the daily bonus from the day after it
 // was handed out, as the server's getTodaysRegularChoresForUser does.
@@ -224,7 +224,7 @@ describe('hasOutstandingBonusChore', () => {
 
     const TODAY = '2026-09-06';
     const bonus = (id, crontab) => ({ id, user_id: 4, visible: 1, clam_value: 1, crontab });
-    const done = (id) => ({ chore_schedule_id: id, user_id: 4, date: TODAY });
+    const done = (id) => ({ chore_schedule_id: id, user_id: 4, date: TODAY, kind: 'completion' });
 
     it('does not block on a bonus chore that is not due today', () => {
         // Thursday-only chore, uncompleted, on a Sunday: nothing is outstanding.
@@ -264,6 +264,126 @@ describe('hasOutstandingBonusChore', () => {
 
     it('treats a one-off schedule with no crontab as due today', () => {
         expect(hasOutstandingBonusChore([bonus(41, null)], [], 4, TODAY)).toBe(true);
+    });
+
+    it('blocks on a split share open today', () => {
+        // A split schedule is unassigned, but the person in it is holding
+        // a share until they tick it.
+        const split = { id: 50, user_id: null, visible: 1, clam_value: 6, crontab: null, split_user_ids: [4, 3], split_shares: [3, 3] };
+        expect(hasOutstandingBonusChore([split], [], 4, TODAY)).toBe(true);
+    });
+
+    it('does not block once the person ticked their split share', () => {
+        const split = { id: 50, user_id: null, visible: 1, clam_value: 6, crontab: null, split_user_ids: [4, 3], split_shares: [3, 3] };
+        expect(hasOutstandingBonusChore([split], [done(50)], 4, TODAY)).toBe(false);
+    });
+
+    it('does not block on a split share the server says is done, even with no history row', () => {
+        // A share ticked yesterday: today's history does not see it, but the
+        // server attaches split_done_user_ids, so the person is free again.
+        const split = { id: 50, user_id: null, visible: 1, clam_value: 6, crontab: null, split_user_ids: [4, 3], split_shares: [3, 3], split_done_user_ids: [4] };
+        expect(hasOutstandingBonusChore([split], [], 4, TODAY)).toBe(false);
+    });
+
+    it('still blocks when only the other person ticked their split share', () => {
+        const split = { id: 50, user_id: null, visible: 1, clam_value: 6, crontab: null, split_user_ids: [4, 3], split_shares: [3, 3], split_done_user_ids: [3] };
+        expect(hasOutstandingBonusChore([split], [], 4, TODAY)).toBe(true);
+    });
+
+    it('does not block a person who is not in the split', () => {
+        const split = { id: 50, user_id: null, visible: 1, clam_value: 6, crontab: null, split_user_ids: [3, 2], split_shares: [3, 3] };
+        expect(hasOutstandingBonusChore([split], [], 4, TODAY)).toBe(false);
+    });
+});
+
+describe('split helpers', () => {
+    const split = (userIds, shares) => ({ id: 50, user_id: null, visible: 1, clam_value: 6, crontab: null, split_user_ids: userIds, split_shares: shares });
+
+    it('parses split user ids from an array or a JSON string', () => {
+        expect(parseSplitUserIds([4, 3])).toEqual([4, 3]);
+        expect(parseSplitUserIds('[4, 3]')).toEqual([4, 3]);
+        expect(parseSplitUserIds(null)).toBeNull();
+        expect(parseSplitUserIds(undefined)).toBeNull();
+        expect(parseSplitUserIds('')).toBeNull();
+        expect(parseSplitUserIds('not json')).toBeNull();
+        expect(parseSplitUserIds(4)).toBeNull();
+        expect(parseSplitUserIds([])).toBeNull();
+    });
+
+    it('drops bad ids and dedupes, and gives up when none are left', () => {
+        expect(parseSplitUserIds([4, 'x', 0, -1, 4, 3])).toEqual([4, 3]);
+        expect(parseSplitUserIds(['x', 0])).toBeNull();
+    });
+
+    it('parses split shares from an array or a JSON string', () => {
+        expect(parseSplitShares([4, 3])).toEqual([4, 3]);
+        expect(parseSplitShares('[4, 3]')).toEqual([4, 3]);
+        expect(parseSplitShares(null)).toBeNull();
+        expect(parseSplitShares('not json')).toBeNull();
+    });
+
+    it('refuses shares with a bad entry rather than misaligning them', () => {
+        expect(parseSplitShares([4, 'x'])).toBeNull();
+        expect(parseSplitShares([4, -1])).toBeNull();
+    });
+
+    it('recognises a split schedule and nothing else', () => {
+        expect(isSplitSchedule(split([4, 3], [3, 3]))).toBe(true);
+        expect(isSplitSchedule(split('[4, 3]', '[3, 3]'))).toBe(true);
+        expect(isSplitSchedule({ ...split([4, 3], [3, 3]), split_user_ids: null })).toBe(false);
+        expect(isSplitSchedule({ id: 1, user_id: 4 })).toBe(false);
+        expect(isSplitSchedule(null)).toBe(false);
+    });
+
+    it('hands each person their own share', () => {
+        const schedule = split([4, 3], [4, 3]);
+        expect(splitShareFor(schedule, 4)).toBe(4);
+        expect(splitShareFor(schedule, 3)).toBe(3);
+        expect(splitShareFor(schedule, 2)).toBeNull();
+        expect(splitShareFor({ ...schedule, split_user_ids: null }, 4)).toBeNull();
+    });
+
+    it('refuses a share when the lists do not line up', () => {
+        expect(splitShareFor(split([4, 3], [4]), 4)).toBeNull();
+        expect(splitShareFor(split([4, 3], [4, 'x']), 4)).toBeNull();
+    });
+
+    it('says a split is locked once any share is ticked today', () => {
+        const schedule = split([4, 3], [4, 3]);
+        const today = '2026-09-06';
+        const ticked = (userId, date = today, kind = 'completion') => ({ chore_schedule_id: 50, user_id: userId, date, kind });
+        expect(splitHasTickedShareToday(schedule, [], today)).toBe(false);
+        expect(splitHasTickedShareToday(schedule, [ticked(4)], today)).toBe(true);
+        expect(splitHasTickedShareToday(schedule, [ticked(3)], today)).toBe(true);
+        // Another day's tick, or a row that is not a completion, locks nothing.
+        expect(splitHasTickedShareToday(schedule, [ticked(4, '2026-09-05')], today)).toBe(false);
+        expect(splitHasTickedShareToday(schedule, [ticked(4, today, 'missed')], today)).toBe(false);
+        // A tick on another chore, or a schedule that is not split, is not a lock.
+        expect(splitHasTickedShareToday(schedule, [{ ...ticked(4), chore_schedule_id: 51 }], today)).toBe(false);
+        expect(splitHasTickedShareToday({ ...schedule, split_user_ids: null }, [ticked(4)], today)).toBe(false);
+        expect(splitHasTickedShareToday(null, [ticked(4)], today)).toBe(false);
+    });
+
+    it('says a share is done per person, from the server list when present', () => {
+        const schedule = split([4, 3], [4, 3]);
+        const today = '2026-09-06';
+        const ticked = (userId, date = today, kind = 'completion') => ({ chore_schedule_id: 50, user_id: userId, date, kind });
+        // The server's list is the whole answer: a share ticked yesterday
+        // still reads as done, and the other person's share as open.
+        const done = { ...schedule, split_done_user_ids: [4] };
+        expect(splitShareDoneFor(done, 4, [], today)).toBe(true);
+        expect(splitShareDoneFor(done, 3, [], today)).toBe(false);
+        expect(splitHasTickedShare(done, [], today)).toBe(true);
+        expect(splitHasTickedShare({ ...schedule, split_done_user_ids: [] }, [], today)).toBe(false);
+        // Without the list — an older server — today's history decides.
+        expect(splitShareDoneFor(schedule, 4, [ticked(4)], today)).toBe(true);
+        expect(splitShareDoneFor(schedule, 4, [ticked(4, '2026-09-05')], today)).toBe(false);
+        expect(splitShareDoneFor(schedule, 4, [], today)).toBe(false);
+        expect(splitHasTickedShare(schedule, [ticked(3)], today)).toBe(true);
+        expect(splitHasTickedShare(schedule, [], today)).toBe(false);
+        // Not a split, or nobody in it, is never done or locked.
+        expect(splitShareDoneFor({ ...schedule, split_user_ids: null }, 4, [ticked(4)], today)).toBe(false);
+        expect(splitShareDoneFor(schedule, 2, [ticked(4)], today)).toBe(false);
     });
 });
 
@@ -458,5 +578,35 @@ describe('getTransferTargets', () => {
   it('never lists id 0 as a real user, even if the users list contains it', () => {
     const targets = getTransferTargets([{ id: 0, username: 'Bonus' }, ...users], 2, BONUS);
     expect(targets.filter((t) => t.id === 0)).toEqual([{ id: 0, username: BONUS, isBonus: true }]);
+  });
+});
+
+describe('splitStars', () => {
+  it('splits evenly when the total divides', () => {
+    expect(splitStars(10, 2)).toEqual([5, 5]);
+    expect(splitStars(9, 3)).toEqual([3, 3, 3]);
+    expect(splitStars(4, 4)).toEqual([1, 1, 1, 1]);
+  });
+
+  it('gives the leftover Stars one each to the first people', () => {
+    expect(splitStars(7, 2)).toEqual([4, 3]);
+    expect(splitStars(10, 3)).toEqual([4, 3, 3]);
+    expect(splitStars(11, 3)).toEqual([4, 4, 3]);
+    expect(splitStars(1, 2)).toEqual([1, 0]);
+  });
+
+  it('always hands out exactly the total', () => {
+    for (const total of [0, 1, 2, 5, 7, 10, 13]) {
+      for (const count of [1, 2, 3, 4, 5]) {
+        const shares = splitStars(total, count);
+        expect(shares).toHaveLength(count);
+        expect(shares.reduce((sum, share) => sum + share, 0)).toBe(total);
+      }
+    }
+  });
+
+  it('returns no shares without people', () => {
+    expect(splitStars(10, 0)).toEqual([]);
+    expect(splitStars(10, -1)).toEqual([]);
   });
 });

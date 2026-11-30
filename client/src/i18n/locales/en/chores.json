@@ -108,7 +108,15 @@
     "noneAvailable": "No bonus chores available",
     "alreadyHasBonus": "User already has an uncompleted bonus chore. Complete it first!",
     "assignFailed": "Failed to assign bonus chore",
-    "notOffered": "This chore isn't offered to this person."
+    "notOffered": "This chore isn't offered to this person.",
+    "splitTitle": "Split \"{{title}}\"",
+    "splitHint": "Pick who shares this chore. Each person gets their share of the {{points}} — the leftover {{points}} go one each to the first people picked.",
+    "splitNeedTwo": "Pick at least two people to split the {{points}}.",
+    "splitPreview": "Splitting {{total}} {{pointsIcon}} between {{count}} people.",
+    "splitConfirm": "Split",
+    "splitFailed": "Failed to split bonus chore",
+    "splitDone": "Split {{total}} {{pointsIcon}}",
+    "splitUndoHint": "To undo a split, transfer the chore back to the bonus pool — the whole split comes back, and any share already ticked stays earned."
   },
   "transfer": {
     "menuItem": "Transfer chore",

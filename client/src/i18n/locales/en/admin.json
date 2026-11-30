@@ -532,6 +532,7 @@
     "items": {
       "addChore": "Add a chore",
       "transferChore": "Transfer a chore to someone else",
+      "splitChore": "Split a bonus chore's Stars among several people",
       "snoozeChore": "Snooze a chore",
       "prizeApproval": "Approve or decline prize requests",
       "quickSpend": "Spend {{points}} from a profile",

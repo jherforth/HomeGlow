@@ -108,7 +108,15 @@
     "noneAvailable": "No hay tareas extra disponibles",
     "alreadyHasBonus": "Esta persona ya tiene una tarea extra sin terminar. ¡Complétala primero!",
     "assignFailed": "No se pudo asignar la tarea extra",
-    "notOffered": "Esta tarea no se ofrece a esta persona."
+    "notOffered": "Esta tarea no se ofrece a esta persona.",
+    "splitTitle": "Dividir \"{{title}}\"",
+    "splitHint": "Elige quién comparte esta tarea. Cada persona recibe su parte de los {{points}}; los {{points}} sobrantes van uno a uno a las primeras personas elegidas.",
+    "splitNeedTwo": "Elige al menos dos personas para dividir los {{points}}.",
+    "splitPreview": "Dividiendo {{total}} {{pointsIcon}} entre {{count}} personas.",
+    "splitConfirm": "Dividir",
+    "splitFailed": "No se pudo dividir la tarea extra",
+    "splitDone": "Dividido: {{total}} {{pointsIcon}}",
+    "splitUndoHint": "Para deshacer una división, transfiere la tarea de vuelta al panel de tareas extra: toda la división vuelve, y las partes ya marcadas quedan ganadas."
   },
   "transfer": {
     "menuItem": "Transferir tarea",
