@@ -2638,7 +2638,8 @@ async function dailyBackgroundProcessing() {
     // next period starts fresh, and an undone one was logged as one miss on
     // its last day, above (services/anyDayChores.js).
     const schedulesToPrune = db.prepare(`
-      SELECT cs.id, cs.chore_id, cs.user_id, cs.parent_schedule_id, cs.split_user_ids, cs.one_time_after_history_id, c.title
+      SELECT cs.id, cs.chore_id, cs.user_id, cs.parent_schedule_id, cs.split_user_ids, cs.one_time_after_history_id, c.title,
+        (ps.duration = 'any-day' AND cs.due_date IS NOT NULL AND cs.due_date < ?) AS any_day_expired
       FROM chore_schedules cs
       JOIN chores c ON cs.chore_id = c.id
       LEFT JOIN chore_schedules ps ON ps.id = cs.parent_schedule_id
@@ -2653,7 +2654,14 @@ async function dailyBackgroundProcessing() {
           )
           OR (ps.duration = 'any-day' AND cs.due_date IS NOT NULL AND cs.due_date < ?)
         )
-    `).all(today).filter((schedule) => {
+    `).all(today, today).filter((schedule) => {
+      // An expired any-day card goes at the end of its period whether or
+      // not its split is finished (issue #407 follow-up): the period is
+      // over, so the open shares end with it — a ticked share stays
+      // earned in history, and the next period starts fresh. A split
+      // that is only done, not expired, still waits for every share, as
+      // below.
+      if (schedule.any_day_expired) return true;
       // A split schedule is done only when every person in the split has
       // ticked their share: one person's completion must not prune the
       // schedule out from under the others (issue #407). A partially done
@@ -2797,7 +2805,9 @@ async function dailyBackgroundProcessing() {
     // would put the whole chore back in the pool, and the next night the
     // prune would take it as "done" on the one ticked share. It stays
     // split until every share is ticked, when the prune takes it as it
-    // already does; untouched, it returns like any other split. A
+    // already does; untouched, it returns like any other split. An
+    // expired any-day card never reaches here: the prune above takes it
+    // first, split or not, so its period can end. A
     // recurring split still returns every night — tomorrow is a new day
     // of the chore, worth its full Stars again.
     const splitBonusSchedules = db.prepare(`

@@ -65,7 +65,9 @@ Runs at local midnight and also exposed manually via
   `kind='completion'` row; a missed row never counts) and orphaned chores.
 - Resets day-to-day **bonus** chores back to unassigned. A split bonus
   chore returns to one chore in the pool — except a half-done one-time
-  split, which stays split until every share is ticked (issue #407).
+  split, which stays split until every share is ticked (issue #407). An
+  any-day card goes when its period ends, split or not: a ticked share
+  stays earned, and the next period starts with a fresh card.
 - Generates one-time child instances for `until-completed` / `once-completed`
   "sticky" schedules whose cron fires that day (using `cron-parser`).
 
