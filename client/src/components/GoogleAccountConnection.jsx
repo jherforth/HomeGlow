@@ -207,7 +207,11 @@ const GoogleAccountConnection = ({ onMessage }) => {
           <Link href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noreferrer">
             Google Cloud Console
           </Link>
-          . Use the redirect URI shown below when configuring the OAuth client.
+          . Use the redirect URI shown below when configuring the OAuth client. The{' '}
+          <Link href="https://github.com/jherforth/HomeGlow/blob/main/docs/guides/google-integration.md" target="_blank" rel="noreferrer">
+            Google integration guide
+          </Link>{' '}
+          walks through the setup, including the consent-screen setting that keeps the connection from expiring after 7 days.
         </Typography>
 
         <TextField
