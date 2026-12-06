@@ -101,6 +101,12 @@ Once connected, the panel shows the account and what it granted.
 > while the app was in Testing keeps its 7-day expiry even after you publish.
 > Only a token minted after publishing lasts.
 
+> **"Personal mode" is not the Publish step.** The user type is chosen once, when
+> the project is created — an existing External project can't be switched to it.
+> And the "Personal use" section on Google's verification pages is about *brand
+> verification*, not publishing: it doesn't stop the 7-day expiry. Only publishing
+> the consent screen does that, and publishing needs no verification.
+
 ## 5. Calendars
 
 **Calendar widget → settings → Add source → Google.** Calendar sources are
