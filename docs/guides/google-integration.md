@@ -28,7 +28,15 @@ In the [Google Cloud Console](https://console.cloud.google.com/):
    type also decides token lifetime: an **Internal** app (Google Workspace
    accounts only) has no Testing status, so its refresh tokens do not expire
    after 7 days — but only accounts in your Workspace organization can connect
-   to it. A personal Gmail account must use External.
+   to it.
+   - If the display serves only your own account, **Personal** is the simplest
+     choice: pick it when you create the project. A Personal app needs no
+     verification, has no 7-day token expiry, and has no Publish step —
+     publishing status does not apply to it. Only the account that created it
+     can authorize it, and an existing External project can't be switched to
+     Personal — that needs a new project.
+   - Otherwise use **External** (a personal Gmail account can't use Internal),
+     and publish it in §4.
 3. **APIs & Services → Credentials → Create Credentials → OAuth client ID.**
    Application type: **Web application**.
 4. Leave the redirect URI blank for now — HomeGlow will tell you exactly what to
@@ -105,7 +113,9 @@ Once connected, the panel shows the account and what it granted.
 > the project is created — an existing External project can't be switched to it.
 > And the "Personal use" section on Google's verification pages is about *brand
 > verification*, not publishing: it doesn't stop the 7-day expiry. Only publishing
-> the consent screen does that, and publishing needs no verification.
+> the consent screen does that, and publishing needs no verification. If your
+> project is already Personal, there is nothing to publish — Personal apps have
+> no 7-day expiry at all (see §1).
 
 ## 5. Calendars
 
