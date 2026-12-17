@@ -15,6 +15,7 @@ stays relevant.
 ## 📚 Table of Contents
 
 ### Start here
+- [Start Here: Your First HomeGlow](guides/first-time-setup.md) — plain-English setup for non-technical users: hardware choices, install, first-run walkthrough, calendar connection.
 - [Architecture Overview](architecture/overview.md) — the big picture: components, request flow, tech stack.
 - [Getting Started (Local Dev)](guides/getting-started.md) — run the app on your machine with hot reload.
 
@@ -32,6 +33,7 @@ stays relevant.
 - [Features & Domains](reference/features.md) — chores/points, calendar sync, photos, screensaver, theming, tabs & layout.
 
 ### Guides
+- [Start Here: Your First HomeGlow](guides/first-time-setup.md) — beginner setup guide (hardware, install, first fifteen minutes, calendars).
 - [Getting Started (Local Dev)](guides/getting-started.md)
 - [Deployment](guides/deployment.md) — Docker Compose, Portainer, Proxmox LXC, and updating.
 - [Demo Mode](guides/demo-mode.md) — run a public, self-resetting showcase instance with sample data.
