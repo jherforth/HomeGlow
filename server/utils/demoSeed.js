@@ -240,7 +240,7 @@ function seedCalendar(db) {
     insertEvent.run(
       sourceIds[key], `demo-special-${title}`, title,
       atHour(date, sh, sm).toISOString(),
-      atHour(allDay ? day(offset + 1) : date, eh, em).toISOString(),
+      atHour(date, eh, em).toISOString(),
       '', location, allDay
     );
   }
