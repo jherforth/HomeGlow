@@ -51,6 +51,17 @@ page.*
 scratch, a Raspberry Pi 4 with power supply and SD card runs about $75–90,
 plus whatever tablet or monitor you choose — and $0/year forever after.
 
+**Not sure what to buy? Three popular setups:**
+
+- **Free test drive ($0):** your current Windows or Mac laptop, just to try
+  HomeGlow for a weekend before buying anything (Part 1, last row).
+- **Classic wall tablet (~$80 + a tablet you own):** a Raspberry Pi 4 kit
+  as the brain, and an iPad, Android tablet, or Fire tablet you already
+  have as the screen.
+- **Easiest all-in-one (~$150–250):** a used mini PC (a ~$100 Dell OptiPlex
+  Micro is a favorite) plugged into a touchscreen monitor — one box, one
+  screen, nothing separate to hide.
+
 Optional, and only when you're ready: a Google or Apple account if you want
 your existing calendars to show up (Part 5), and family photos.
 
@@ -63,9 +74,9 @@ Raspberry Pis and most home servers. Pick whichever row sounds like you:
 
 | If you have… | Use it like this |
 |---|---|
-| **A Raspberry Pi 4 or 5** | The classic choice. Install Raspberry Pi OS (the free "Raspberry Pi Imager" app walks you through it), then continue to Part 2. |
-| **An old laptop or mini PC** | Install a free Linux such as Ubuntu or Debian — or check whether it already runs Linux. Back up old files first; installing Linux fresh erases the drive. Then Part 2. |
-| **Only a Windows or Mac computer right now** | Great for a risk-free test drive: install [Docker Desktop](https://www.docker.com/products/docker-desktop/), then do Part 2, step 3. It stops when the computer sleeps, so once your family likes it, move it to a Raspberry Pi or old laptop that stays plugged in. |
+| **A Raspberry Pi 4 or 5** | The classic choice. Download the free [Raspberry Pi Imager](https://www.raspberrypi.com/software/), pick **Raspberry Pi OS (64-bit)**, and follow its prompts. Then continue to Part 2. |
+| **An old laptop or mini PC** | Install [Ubuntu Desktop](https://ubuntu.com/download/desktop) (free) — or check whether it already runs Linux. Back up old files first; installing Linux fresh erases the drive. Then Part 2. |
+| **Only a Windows or Mac computer right now** | Great for a risk-free test drive: install [Docker Desktop](https://www.docker.com/products/docker-desktop/), then do Part 2, step 3 (in **PowerShell** on Windows, **Terminal** on a Mac). It stops when the computer sleeps, so once your family likes it, move it to a Raspberry Pi or old laptop that stays plugged in. |
 
 Whatever you pick, it needs to **stay plugged in and awake**. HomeGlow itself
 uses very little power; a Raspberry Pi costs a few dollars a year to run.
@@ -83,28 +94,41 @@ paste a few commands, once.
    Raspberry Pi OS and Ubuntu, press **Ctrl+Alt+T**. A dark window with a
    blinking cursor appears — that's all it is.
 
-2. **Install Docker** (skip this step if you already have it). Paste this
-   command and press **Enter** — paste in most terminals is **Ctrl+Shift+V**.
-   It may ask for your computer's password; nothing shows on screen while
-   you type it, which is normal.
+2. **Install Docker** (skip this step if you already have it). Paste in
+   most terminals is **Ctrl+Shift+V**, then press **Enter**. Run this first
+   and wait for it to finish — it takes 2–3 minutes, and may ask for your
+   computer's password partway through (nothing shows on screen while you
+   type it, which is normal):
 
    ```bash
    curl -fsSL https://get.docker.com | sh
+   ```
+
+   Then run this one:
+
+   ```bash
    sudo usermod -aG docker $USER
    ```
 
    When it finishes, **restart your computer** so the new permissions take
    effect, then open the terminal again.
 
-3. **Install and start HomeGlow.** Paste these four lines and press
+3. **Install and start HomeGlow.** Paste these five lines and press
    **Enter**:
 
    ```bash
-   mkdir homeglow && cd homeglow
-   wget https://raw.githubusercontent.com/jherforth/HomeGlow/main/docker-compose.yml
+   mkdir homeglow
+   cd homeglow
+   curl -O https://raw.githubusercontent.com/jherforth/HomeGlow/main/docker-compose.yml
    echo "FRONTEND_PORT=3000" > .env
    docker compose up -d
    ```
+
+   > **On Windows (PowerShell):** run the first three lines, then replace
+   > the fourth with this one — PowerShell writes that file in a format
+   > Docker can't read otherwise:
+   > `Set-Content -Path .env -Value "FRONTEND_PORT=3000" -Encoding ascii`
+   > Then run the last line.
 
    What just happened, in plain terms: you made a folder called `homeglow`,
    downloaded HomeGlow's recipe file, wrote one setting (the "door number"
@@ -248,8 +272,7 @@ it's included.
 
 Meal planning and photo slideshows live in the widgets list too
 (**Dashboard → Widgets**); turn them on whenever you're ready. Photos can
-come from uploads, a Google Photos connection (Part 5), or a self-hosted
-[Immich](https://immich.app/) library if you already run one.
+come from uploads or a Google Photos connection (Part 5).
 
 ---
 
@@ -257,9 +280,8 @@ come from uploads, a Google Photos connection (Part 5), or a self-hosted
 
 - **Make it full screen:** open HomeGlow's address in the tablet's browser,
   tap the browser menu → **Add to Home Screen**, then open it from that new
-  icon. It behaves like an app, with no address bar. (If your browser still
-  shows one, a free kiosk app — Fully Kiosk Browser on Android, Guided
-  Access on iPad — hides it.)
+  icon. It behaves like an app, with no address bar. (On Android, the free
+  Fully Kiosk Browser app hides the address bar automatically.)
 - **Keep the screen awake:** in the tablet's display settings, set screen
   timeout / Auto-Lock to **Never**, and keep it plugged in.
 - Each screen remembers its own layout. Set up the kitchen display one way
@@ -290,9 +312,10 @@ covers each feature in depth.
 
 **The address won't load at all.**
 Check the computer is on and awake, and that your phone/screen is on the
-same home Wi-Fi. Then, on the computer, run `docker compose ps` inside the
-`homeglow` folder — both `homeglow-frontend` and `homeglow-backend` should
-say they're running. If not, `docker compose up -d` starts them.
+same home Wi-Fi. Then, on the computer, open a terminal and run
+`cd ~/homeglow && docker compose ps` — both `homeglow-frontend` and
+`homeglow-backend` should say they're running. If not,
+`cd ~/homeglow && docker compose up -d` starts them.
 
 **HomeGlow loads but the dashboard is empty.**
 No widgets are placed yet. **Admin Panel → Dashboard → Widgets**, turn some
@@ -307,6 +330,11 @@ was pasted whole, with no spaces. For Google, make sure you copied the
 Set the location in the Weather widget's settings
 (**Admin Panel → Dashboard → Widgets → Weather**).
 
+**Can I install HomeGlow on my existing Skylight?**
+No — Skylight devices are locked down and don't let you install other
+software or open a normal web browser. You'll need a standard tablet,
+monitor, or TV as the screen.
+
 **I forgot the admin PIN.**
 There's a reset procedure in the
 [Deployment guide](deployment.md#resetting-a-forgotten-admin-pin).
@@ -320,8 +348,8 @@ help. No question is too basic; everyone there had a first day too.
 
 ## Keeping it running
 
-- **Updating:** when you feel like it, run
-  `docker compose pull && docker compose up -d` in the `homeglow` folder.
+- **Updating:** when you feel like it, open a terminal and run
+  `cd ~/homeglow && docker compose pull && docker compose up -d`.
   Your family, chores, and settings are kept. There's no forced update and
   nothing expires.
 - **Backup:** **Admin Panel → System → Connections → Backup & restore →
