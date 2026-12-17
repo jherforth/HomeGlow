@@ -351,6 +351,9 @@ const App = () => {
   const [isFirstRunClient, setIsFirstRunClient] = useState(false);
   const [choreSoundDeviceEnabled, setChoreSoundDeviceEnabled] = useState(true);
   const [demoStatus, setDemoStatus] = useState({ demo: false, resetHours: null });
+  const [demoHintDismissed, setDemoHintDismissed] = useState(
+    () => typeof localStorage !== 'undefined' && localStorage.getItem('homeglow_demo_hint_dismissed') === '1'
+  );
 
   // Appearance: the household's default, then this display's overrides (see
   // utils/appearance.js). Keyed on the stored values so an unchanged setting
@@ -731,8 +734,11 @@ const App = () => {
   // endRegion #98
 
   // Demo mode: each visitor's browser is a fresh "device", which normally
-  // lands on the empty first-run welcome screen. Seed this device with the
-  // chore + calendar widgets on the Home tab so the demo is instantly alive.
+  // lands on the empty first-run welcome screen. Seed this device with all
+  // four core widgets on the Home tab, in a deliberate layout, so the demo
+  // is instantly alive and shows what a real household display looks like:
+  // calendar (week view — month looks barren without dozens of events)
+  // top-left, weather and photos top-right, chores full-width below.
   // Never while mirroring: the seed writes to the effective device, so a
   // mirror of a display with no settings yet would stamp default widgets
   // onto the target.
@@ -745,18 +751,34 @@ const App = () => {
           widgetSettings: {
             chores: { enabled: true },
             calendar: { enabled: true },
-            photos: { enabled: false },
+            photos: { enabled: true },
             // The demo's weather is live from Open-Meteo for New York
             // City, chosen by the server — no key or location needed.
             weather: { enabled: true },
           },
         });
-        for (const widgetName of ['chores', 'calendar', 'weather']) {
+        for (const widgetName of ['calendar', 'weather', 'photos', 'chores']) {
           await axios.post(`${API_DEVICE_URL}/widget-assignments`, {
             widget_name: widgetName,
             tabNumber: 1,
           });
         }
+        // 12-column layout preset (see comment above). Without saved
+        // positions the grid defaults left the calendar half-empty and
+        // cards clipped on phones.
+        await axios.patch(`${API_DEVICE_URL}/widget-assignments/layout/bulk`, {
+          layouts: [
+            { widget_name: 'calendar', tabNumber: 1, layout_x: 0, layout_y: 0, layout_w: 8, layout_h: 6 },
+            { widget_name: 'weather', tabNumber: 1, layout_x: 8, layout_y: 0, layout_w: 4, layout_h: 3 },
+            { widget_name: 'photos', tabNumber: 1, layout_x: 8, layout_y: 3, layout_w: 4, layout_h: 3 },
+            { widget_name: 'chores', tabNumber: 1, layout_x: 0, layout_y: 6, layout_w: 12, layout_h: 4 },
+          ],
+        });
+        await axios.patch(`${API_DEVICE_URL}/widget-assignments/layout`, {
+          widget_name: 'calendar',
+          tabNumber: 1,
+          settings: { viewMode: 'week' },
+        });
         await fetchDeviceSettings();
         await fetchTabs();
         await fetchWidgetAssignments();
@@ -2694,7 +2716,7 @@ const App = () => {
 
   const tree = (
     <>
-      <Box sx={{ width: '100%', minHeight: '100vh', position: 'relative', pb: '80px' }}>
+      <Box sx={{ width: '100%', minHeight: '100vh', position: 'relative', pb: '80px', ...(demoStatus.demo ? { pt: { xs: '84px', sm: '44px' } } : {}) }}>
         {/* The theme's scene. The widget grid and the phone layout each
             draw it over their own page background; a tab with no widgets
             mounts neither, so it is drawn here instead. */}
@@ -2703,22 +2725,67 @@ const App = () => {
           <Box
             sx={{
               position: 'fixed',
-              top: 8,
-              left: '50%',
-              transform: 'translateX(-50%)',
+              top: 0,
+              left: 0,
+              right: 0,
               zIndex: 1200,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 2,
               px: 2,
-              py: 0.5,
-              borderRadius: 'var(--hg-radius-xl)',
+              py: 1,
               backgroundColor: 'var(--accent)',
               color: '#fff',
-              fontSize: '0.8rem',
+              fontSize: '0.85rem',
               fontWeight: 600,
               boxShadow: '0 2px 8px var(--hg-black-30)',
-              pointerEvents: 'none',
             }}
           >
-            Demo Mode — sample data resets every {demoStatus.resetHours || 6} hours
+            <span>
+              {isMobile
+                ? `Demo Mode · resets every ${demoStatus.resetHours || 6} hours`
+                : `Demo Mode — sample data resets every ${demoStatus.resetHours || 6} hours`}
+              {!demoHintDismissed && (
+                <span style={{ fontWeight: 400 }}>
+                  {' · '}
+                  {isMobile
+                    ? 'Tap a chore to earn a star ⭐ · rotate for the wall view'
+                    : 'Tap a chore to earn a star ⭐, or tap the HomeGlow logo to explore Settings.'}
+                </span>
+              )}
+            </span>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 12, whiteSpace: 'nowrap' }}>
+              <a
+                href="https://github.com/jherforth/HomeGlow/blob/main/docs/guides/first-time-setup.md"
+                target="_blank"
+                rel="noreferrer"
+                style={{ color: '#fff', fontWeight: 700 }}
+              >
+                Setup Guide →
+              </a>
+              {!demoHintDismissed && (
+                <button
+                  type="button"
+                  aria-label="Dismiss demo hint"
+                  onClick={() => {
+                    localStorage.setItem('homeglow_demo_hint_dismissed', '1');
+                    setDemoHintDismissed(true);
+                  }}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    color: '#fff',
+                    cursor: 'pointer',
+                    fontSize: '1rem',
+                    lineHeight: 1,
+                    padding: 4,
+                  }}
+                >
+                  ✕
+                </button>
+              )}
+            </span>
           </Box>
         )}
         {vacationActiveToday && (

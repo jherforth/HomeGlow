@@ -204,13 +204,24 @@ test('sample data is seeded (users, chores, prizes, calendar events)', async () 
     assert.equal(events.status, 200);
     assert.ok(events.body.length >= 4);
 
-    // Family Calendar placeholder + the 4 curated live ICS feeds.
+    // Per-person family sources (rolling seeded calendar) + US holidays,
+    // the one live feed kept.
     const sources = await api('/api/calendar-sources');
     assert.equal(sources.status, 200);
     assert.ok(sources.body.length >= 5);
     const sourceNames = sources.body.map((s) => s.name);
     assert.ok(sourceNames.includes('US Federal Holidays'));
-    assert.ok(sourceNames.includes('Arizona Diamondbacks'));
+    assert.ok(sourceNames.includes('Emma'));
+    assert.ok(sourceNames.includes('Family'));
+
+    // Emma starts one chore away from the 10-star movie prize, and the
+    // Photos widget has sample photos to show.
+    const emma = users.body.find((u) => u.username === 'Emma');
+    assert.equal(emma.clam_total, 9);
+    assert.ok(prizes.body.some((p) => p.clam_cost === 10));
+    const photos = await api('/api/photo-items');
+    assert.equal(photos.status, 200);
+    assert.ok(photos.body.length >= 4);
 });
 
 test('demo weather is live from Open-Meteo, always for New York', async () => {
