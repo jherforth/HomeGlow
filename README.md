@@ -10,6 +10,12 @@ HomeGlow is an open-source, self-hosted dashboard application designed for touch
 
 <img width="1892" height="981" alt="Screenshot 2026-10-22 193024" src="https://github.com/user-attachments/assets/91160ec9-7af3-4ba4-814a-c49cd4bb54bc" />
 
+> **New here, and not especially technical?** Start with
+> **[Start Here: Your First HomeGlow](docs/guides/first-time-setup.md)** — a
+> plain-English, step-by-step guide from "what computer do I use?" to a
+> working family display, written for people coming from Skylight, Hearth,
+> or Cozyla. Or tap around the [live demo](https://demo.homeglow.dev) first.
+
 
 ## ✨ Features
 
@@ -58,6 +64,8 @@ HomeGlow is built with a focus on modern aesthetics, user experience, and practi
 -   **Linux Optimized**: Ideal for deployment on Linux servers, including low-power devices like Raspberry Pi.
 
 ## 📦 Installation
+
+> First time, or not technical? The [Start Here guide](docs/guides/first-time-setup.md) walks through all of this in plain English, including which computer to use and how to connect your calendar. The short version is below.
 
 ### Prerequisites
 -   **Docker** and **Docker Compose** (required for all supported deployment methods)
