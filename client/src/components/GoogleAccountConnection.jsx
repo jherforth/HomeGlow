@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Alert,
   Avatar,
@@ -30,6 +31,7 @@ import { AdminGroup } from './AdminRows.jsx';
 const initialDraft = { client_id: '', client_secret: '', redirect_uri: '' };
 
 const GoogleAccountConnection = ({ onMessage }) => {
+  const { t } = useTranslation(['admin']);
   const [status, setStatus] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -167,22 +169,19 @@ const GoogleAccountConnection = ({ onMessage }) => {
     return (
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, py: 3 }}>
         <CircularProgress size={20} />
-        <Typography variant="body2">Loading Google connection...</Typography>
+        <Typography variant="body2">{t('admin:googleAccount.loading')}</Typography>
       </Box>
     );
   }
 
   return (
-    <AdminGroup title="Google Account">
+    <AdminGroup title={t('admin:googleAccount.heading')}>
     <Box sx={{ px: 2, py: 1.5 }}>
 
       {!encryptionReady && (
         <Alert severity="warning" icon={<Security />} sx={{ mb: 2 }}>
           <Typography variant="body2">
-            The server encryption key is unavailable or invalid. Check the server logs, then
-            either set a valid <code>ENCRYPTION_KEY</code> in your <code>.env</code>, or delete
-            the file at <code>server/data/.encryption-key</code> and restart the server to
-            regenerate one automatically.
+            {t('admin:googleAccount.encryptionHelp')}
           </Typography>
         </Alert>
       )}
@@ -215,7 +214,7 @@ const GoogleAccountConnection = ({ onMessage }) => {
         </Typography>
 
         <TextField
-          label="Client ID"
+          label={t('admin:googleAccount.clientId')}
           value={draft.client_id}
           onChange={(e) => setDraft((p) => ({ ...p, client_id: e.target.value }))}
           placeholder={oauth.has_client_id ? `Saved: ${oauth.client_id_preview}` : 'Paste your OAuth Client ID'}
@@ -224,7 +223,7 @@ const GoogleAccountConnection = ({ onMessage }) => {
         />
 
         <TextField
-          label="Client Secret"
+          label={t('admin:googleAccount.clientSecret')}
           type="password"
           value={draft.client_secret}
           onChange={(e) => setDraft((p) => ({ ...p, client_secret: e.target.value }))}
@@ -235,7 +234,7 @@ const GoogleAccountConnection = ({ onMessage }) => {
         />
 
         <TextField
-          label="Redirect URI"
+          label={t('admin:googleAccount.redirectUri')}
           value={draft.redirect_uri}
           onChange={(e) => setDraft((p) => ({ ...p, redirect_uri: e.target.value }))}
           fullWidth
@@ -243,7 +242,7 @@ const GoogleAccountConnection = ({ onMessage }) => {
           slotProps={{
             input: {
               endAdornment: (
-                <Tooltip title="Copy redirect URI">
+                <Tooltip title={t('admin:googleAccount.copyRedirect')}>
                   <IconButton type="button" size="small" onClick={() => copy(draft.redirect_uri)}>
                     <ContentCopy fontSize="small" />
                   </IconButton>
@@ -294,7 +293,7 @@ const GoogleAccountConnection = ({ onMessage }) => {
               <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
                 {account.name || 'Google user'}
               </Typography>
-              <Chip label="Connected" size="small" color="success" variant="outlined" />
+              <Chip label={t('admin:googleAccount.connected')} size="small" color="success" variant="outlined" />
             </Stack>
             <Typography variant="body2" color="text.secondary">
               {account.email}

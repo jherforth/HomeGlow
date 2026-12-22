@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Paper,
   Typography,
@@ -21,6 +22,7 @@ const VersionInfoCard = ({
   tagsLoading = false,
   buildTagUrl,
 }) => {
+  const { t } = useTranslation(['admin']);
   const shortHash = toShortCommit(commitHash);
 
   return (
@@ -50,7 +52,7 @@ const VersionInfoCard = ({
           {shortHash}
         </Button>
       ) : (
-        <Typography variant="body2" sx={{ mb: 2 }}>Unknown</Typography>
+        <Typography variant="body2" sx={{ mb: 2 }}>{t('admin:about.unknown')}</Typography>
       )}
 
       <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
@@ -95,7 +97,7 @@ const VersionInfoCard = ({
           })}
         </Box>
       ) : (
-        <Typography variant="body2" color="text.secondary">No tags found for this commit.</Typography>
+        <Typography variant="body2" color="text.secondary">{t('admin:about.noTags')}</Typography>
       )}
     </Paper>
   );

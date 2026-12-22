@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Box } from '@mui/material';
 import AutorenewIcon from '@mui/icons-material/Autorenew';
 
@@ -7,6 +8,7 @@ const IDLE_OPACITY = 0.3;
 const FLASH_MS = 1500;
 
 const CountdownCircle = ({ refreshInterval, onRefresh, isActive = true }) => {
+  const { t } = useTranslation(['common']);
   const [progress, setProgress] = useState(0);
   const [cycleKey, setCycleKey] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
@@ -95,8 +97,8 @@ const CountdownCircle = ({ refreshInterval, onRefresh, isActive = true }) => {
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
       onClick={handleManualRefresh}
-      aria-label="Refresh widget now"
-      title="Refresh now"
+      aria-label={t('common:countdown.refresh')}
+      title={t('common:countdown.refresh')}
       sx={{
         position: 'absolute',
         bottom: 8,

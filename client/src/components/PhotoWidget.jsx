@@ -676,7 +676,7 @@ const PhotoWidget = ({ refreshNonce = 0, isActive = true, hiddenControls = [] })
                 savePreference('PHOTO_WIDGET_TRANSITION_TYPE', value);
               }}
             >
-              <MenuItem value="none">None</MenuItem>
+              <MenuItem value="none">{t('photos:widget.none')}</MenuItem>
               <MenuItem value="fade">{t('photos:transition.fade')}</MenuItem>
               <MenuItem value="slide">{t('photos:transition.slide')}</MenuItem>
             </Select>

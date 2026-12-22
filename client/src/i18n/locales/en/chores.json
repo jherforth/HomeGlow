@@ -125,7 +125,8 @@
     "revokeAndAssign": "Revoke current reward and assign",
     "keepAndAssign": "Keep current reward and assign",
     "bonusWhenCompleted": "{{pointsIcon}} Bonus when completed",
-    "confirm": "Transfer"
+    "confirm": "Transfer",
+    "title": "Transfer \"{{title}}\""
   },
   "snooze": {
     "menuItem": "Snooze due date",
@@ -135,7 +136,8 @@
     "nextWeek": "Next week",
     "until": "Snooze until",
     "confirm": "Snooze",
-    "invalidDate": "Enter a valid date and time to snooze until."
+    "invalidDate": "Enter a valid date and time to snooze until.",
+    "title": "Snooze \"{{title}}\""
   },
   "prizeStore": {
     "paused": "That prize is paused right now.",

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Dialog,
   DialogTitle,
@@ -20,6 +21,7 @@ import useIsMobile from '../hooks/useIsMobile.js';
 // about PINs, not about where a device stores its settings. hint is a line of
 // small print under the keypad.
 const PinModal = ({ open, onClose, onVerify, mode = 'verify', title, hint, allowRemember = false }) => {
+  const { t } = useTranslation(['common']);
   const isMobile = useIsMobile();
   const [pin, setPin] = useState('');
   const [confirmPin, setConfirmPin] = useState('');
@@ -253,7 +255,7 @@ const PinModal = ({ open, onClose, onVerify, mode = 'verify', title, hint, allow
                     sx={{ color: 'var(--accent)', '&.Mui-checked': { color: 'var(--accent)' } }}
                   />
                 )}
-                label={<Typography variant="body2">Remember PIN on this device</Typography>}
+                label={<Typography variant="body2">{t('common:pin.rememberDevice')}</Typography>}
               />
               {remember && (
                 <Typography

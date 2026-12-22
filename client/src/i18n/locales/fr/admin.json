@@ -162,7 +162,12 @@
     "uploadHtml": "Télécharger un widget HTML",
     "githubRepo": "Référentiel de plugins GitHub",
     "refreshAvailable": "Actualiser les plugins disponibles",
-    "install": "Installer"
+    "install": "Installer",
+    "autoRefresh": "Intervalle de rafraîchissement automatique",
+    "inactivityTimeout": "Délai d'inactivité",
+    "volume": "Volume",
+    "tabsRequired": "Obligatoire : sélectionnez au moins un onglet lorsque ce widget est activé.",
+    "tabsHint": "Sélectionnez les onglets sur lesquels ce widget doit apparaître."
   },
   "plugins": {
     "settings": "Paramètres du plugin",
@@ -212,7 +217,9 @@
       "pinTitle": "Entrez le code PIN administrateur pour modifier ce que ce plugin peut utiliser",
       "wrongPin": "Mauvais code PIN. Les autorisations du plugin n’ont pas été modifiées.",
       "failed": "Impossible d'enregistrer les autorisations du plugin."
-    }
+    },
+    "tabsRequired": "Obligatoire : sélectionnez au moins un onglet lorsque ce plugin est activé.",
+    "tabsHint": "Sélectionnez les onglets sur lesquels ce plugin doit apparaître."
   },
   "devices": {
     "manageHelp": "Gérez les appareils et copiez les paramètres des onglets/widgets entre eux. La copie écrasera les onglets actuels du périphérique et les attributions de widgets.",
@@ -335,7 +342,8 @@
         "chores": "Corvées",
         "photos": "Photos"
       }
-    }
+    },
+    "vacationAria": "Économiseur d'écran de vacances"
   },
   "thisDisplay": {
     "heading": "Cet affichage",
@@ -483,10 +491,11 @@
     "resume": "CV",
     "pausedShort": "⏸ En pause",
     "pausedHidden": "⏸ En pause, masqué du magasin",
-    "addToStore": "Ajouter au magasin (offre échangeable une seule fois)",
+    "addToStore": "Ajouter au magasin",
     "addToStoreRepeatable": "Ajouter au magasin (reste en rayon après chaque échange)",
     "removeFromStore": "Supprimer du magasin",
-    "declineAndRemove": "Refuser la demande et supprimer du magasin"
+    "declineAndRemove": "Refuser la demande et supprimer du magasin",
+    "addToStoreOneTime": "Ajouter au magasin (offre échangeable une seule fois)"
   },
   "security": {
     "heading": "Paramètres de sécurité",
@@ -614,7 +623,9 @@
     "updateAvailable": "HomeGlow {{latest}} est disponible. Vous exécutez {{current}}.",
     "releaseNotes": "Notes de version",
     "upToDate": "Vous êtes sur la dernière version ({{current}}).",
-    "testBuild": "Il s'agit d'une version de test. La dernière version est {{latest}}."
+    "testBuild": "Il s'agit d'une version de test. La dernière version est {{latest}}.",
+    "unknown": "Inconnu",
+    "noTags": "Aucune balise trouvée pour ce commit."
   },
   "timezone": {
     "heading": "Fuseau horaire",
@@ -703,7 +714,7 @@
     "backgroundColor": "Couleur de fond",
     "kinds": {
       "none": "Thèmes",
-      "color": "Color",
+      "color": "Couleur",
       "gradient": "Pente",
       "image": "Photo"
     },
@@ -872,7 +883,7 @@
       "title": "Quels panneaux ont fait",
       "empty": "Rien pour l'instant.",
       "when": "Quand",
-      "panel": "Panel",
+      "panel": "Panneau",
       "display": "Afficher",
       "what": "Quoi",
       "result": "Résultat",
@@ -933,7 +944,14 @@
     "cancelled": "La restauration par étapes a été annulée. Rien n'a été changé.",
     "actionFailed": "Cela n'a pas fonctionné.",
     "driveHeading": "Google Drive",
-    "driveNotConnected": "Connectez un compte Google ci-dessus pour sauvegarder également sur Google Drive tous les soirs et restaurer à partir de ces sauvegardes ici."
+    "driveNotConnected": "Connectez un compte Google ci-dessus pour sauvegarder également sur Google Drive tous les soirs et restaurer à partir de ces sauvegardes ici.",
+    "driveAutoHeading": "Sauvegardes nocturnes automatisées",
+    "driveAutoHelp": "Crée automatiquement un instantané de sauvegarde chaque jour",
+    "driveAvailableHeading": "Sauvegardes cloud disponibles",
+    "driveKeepCurrent": "Conserver les données actuelles",
+    "driveScheduledTime": "Temps de sauvegarde planifié",
+    "driveNoBackups": "Aucune sauvegarde trouvée dans Google Drive.",
+    "driveRestoreConfirm": "Restaurer cette sauvegarde ?"
   },
   "notify": {
     "heading": "Notifications",
@@ -1000,7 +1018,7 @@
     "add": "Ajouter un mode",
     "empty": "Aucun mode pour l'instant. Ajoutez-en un pour commencer.",
     "editMode": "Modifier {{name}}",
-    "noSchedule": "Manual",
+    "noSchedule": "Manuel",
     "days": {
       "everyDay": "Tous les jours",
       "weekdays": "Jours de la semaine",
@@ -1045,7 +1063,7 @@
     "name": "Nom",
     "nameHelp": "Montré sur le mur, comme la préparation du matin ou du dîner.",
     "nameTaken": "Un autre mode porte déjà ce nom.",
-    "color": "Color",
+    "color": "Couleur",
     "onSchedule": "Selon un horaire",
     "byHandHelp": "S'allume uniquement lorsque quelqu'un le sélectionne sur l'étiquette de mode sur le mur.",
     "daysLabel": "Jours",
@@ -1075,7 +1093,7 @@
       "wrongPin": "Code PIN incorrect. Veuillez réessayer.",
       "letHaSwitch": "Laissez Home Assistant changer de mode",
       "letHaSwitchHelp": "HomeGlow crée une aide déroulante dans Home Assistant avec Automatique, Normal et vos modes. Les automatismes le configurent pour changer le mur ; choisir un mode sur le mur le définit également.",
-      "defaultTitle": "HomeGlow display mode",
+      "defaultTitle": "Mode d'affichage HomeGlow",
       "helperName": "Nom de l'assistant",
       "create": "Créer une aide",
       "useExisting": "Utiliser un assistant existant",
@@ -1248,5 +1266,20 @@
     "seconds_other": "{{count}} secondes",
     "whenIsNot": "Lorsque {{name}} n'est pas {{state}}",
     "whenIs": "Lorsque {{name}} est {{state}}"
+  },
+  "googleAccount": {
+    "heading": "Compte Google",
+    "clientId": "Identifiant client",
+    "clientSecret": "Secret client",
+    "redirectUri": "URI de redirection",
+    "copyRedirect": "Copier l'URI de redirection",
+    "connected": "Connecté",
+    "loading": "Chargement de la connexion Google...",
+    "encryptionHelp": "La clé de chiffrement du serveur est indisponible ou invalide. Vérifiez les journaux du serveur, puis définissez une ENCRYPTION_KEY valide dans votre .env ou supprimez le fichier dans server/data/.encryption-key et redémarrez le serveur pour en régénérer un automatiquement."
+  },
+  "sound": {
+    "preview": "Aperçu du son",
+    "upload": "Télécharger un son",
+    "delete": "Supprimer ce son"
   }
 }

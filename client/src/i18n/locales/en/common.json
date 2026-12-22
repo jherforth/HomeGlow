@@ -34,7 +34,8 @@
     "language": "Language",
     "sortBy": "Sort by",
     "ascending": "Ascending",
-    "descending": "Descending"
+    "descending": "Descending",
+    "error": "Error"
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
@@ -44,7 +45,8 @@
   "pin": {
     "confirmWithAdminPin": "Confirm with Admin PIN",
     "statusCheckFailed": "Could not confirm admin PIN status. Please try again.",
-    "tooManyTries": "Too many wrong PINs. Try again in {{seconds}} seconds."
+    "tooManyTries": "Too many wrong PINs. Try again in {{seconds}} seconds.",
+    "rememberDevice": "Remember PIN on this device"
   },
   "language": {
     "label": "Language",
@@ -160,5 +162,17 @@
     "amount": "{{amount}} {{pointsIcon}}",
     "gain": "+{{amount}} {{pointsIcon}}",
     "icon": "{{pointsIcon}}"
+  },
+  "dock": {
+    "home": "Home",
+    "settings": "Settings",
+    "moveResize": "Move/Resize",
+    "lightMode": "Light Mode",
+    "darkMode": "Dark Mode",
+    "autoMode": "Auto Mode",
+    "addTab": "Add new tab"
+  },
+  "countdown": {
+    "refresh": "Refresh now"
   }
 }

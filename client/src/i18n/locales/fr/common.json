@@ -34,7 +34,8 @@
     "language": "Langue",
     "sortBy": "Trier par",
     "ascending": "Ascendant",
-    "descending": "Descendant"
+    "descending": "Descendant",
+    "error": "Erreur"
   },
   "errors": {
     "generic": "Quelque chose s'est mal passé. Veuillez réessayer.",
@@ -44,7 +45,8 @@
   "pin": {
     "confirmWithAdminPin": "Confirmez avec le code PIN administrateur",
     "statusCheckFailed": "Impossible de confirmer le statut du code PIN administrateur. Veuillez réessayer.",
-    "tooManyTries": "Trop de mauvais codes PIN. Réessayez dans {{seconds}} secondes."
+    "tooManyTries": "Trop de mauvais codes PIN. Réessayez dans {{seconds}} secondes.",
+    "rememberDevice": "Mémoriser le code PIN sur cet appareil"
   },
   "language": {
     "label": "Langue",
@@ -62,7 +64,7 @@
   "screensaverOverlay": {
     "today": "Aujourd'hui",
     "tomorrow": "Demain",
-    "continued": "cont.",
+    "continued": "suite.",
     "more_one": "+{{count}} de plus",
     "more_other": "+{{count}} de plus",
     "freeDay": "Rien de prévu"
@@ -160,5 +162,17 @@
     "amount": "{{amount}} {{pointsIcon}}",
     "gain": "+{{amount}} {{pointsIcon}}",
     "icon": "{{pointsIcon}}"
+  },
+  "dock": {
+    "home": "Maison",
+    "settings": "Paramètres",
+    "moveResize": "Déplacer/Redimensionner",
+    "lightMode": "Mode lumière",
+    "darkMode": "Mode sombre",
+    "autoMode": "Mode automatique",
+    "addTab": "Ajouter un nouvel onglet"
+  },
+  "countdown": {
+    "refresh": "Actualiser maintenant"
   }
 }

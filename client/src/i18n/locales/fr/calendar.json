@@ -19,7 +19,7 @@
     "start": "Commencer",
     "end": "Fin",
     "location": "Emplacement",
-    "color": "Color",
+    "color": "Couleur",
     "colorDefault": "Couleur du calendrier",
     "colors": {
       "tomato": "Tomate",
@@ -46,7 +46,7 @@
     "typeIcs": "ICS (Lien du calendrier public)",
     "typeCalDav": "CalDAV (serveur privé)",
     "typeApple": "Calendrier Apple iCloud",
-    "typeGoogle": "Google Calendar",
+    "typeGoogle": "Google Agenda",
     "url": "URL du calendrier",
     "username": "Nom d'utilisateur",
     "password": "Mot de passe",
@@ -60,7 +60,10 @@
     "appleCalendar": "Calendrier iCloud",
     "appleReadOnly": "Les événements sont synchronisés en lecture seule depuis iCloud à l'aide de CalDAV.",
     "confirmDelete": "Êtes-vous sûr de vouloir supprimer ce calendrier ?",
-    "saveBeforeTesting": "Veuillez enregistrer le calendrier avant de tester"
+    "saveBeforeTesting": "Veuillez enregistrer le calendrier avant de tester",
+    "typeIcloud": "Calendrier iCloud",
+    "icloudPasswordHelp": "mot de passe spécifique à l'application",
+    "icloudHelp": "Nécessite un mot de passe spécifique à l'application sur appleid.apple.com → Connexion et sécurité → Mots de passe spécifiques à l'application. L'authentification à deux facteurs doit être activée sur votre identifiant Apple."
   },
   "settings": {
     "dedupe": "Fusionner les événements en double dans les calendriers",
@@ -91,7 +94,8 @@
     "idleReturnHeading": "Retour automatique à aujourd'hui",
     "idleReturnHelp": "Après ces nombreuses minutes sans aucune interaction, le calendrier revient à aujourd'hui. La vue (mois ou semaine) est laissée seule.",
     "idleReturnMinutes": "Minutes d'inactivité",
-    "idleReturnDisabledHint": "Réglez sur 0 (ou laissez vide) pour désactiver le retour automatique."
+    "idleReturnDisabledHint": "Réglez sur 0 (ou laissez vide) pour désactiver le retour automatique.",
+    "firstDayOfMonth": "1er jour du mois"
   },
   "refresh": {
     "disabled": "Désactivé",

@@ -1961,7 +1961,7 @@ const CalendarWidget = ({
 
             {eventDialog.mode === 'create' && getGoogleSources().length > 1 && (
               <FormControl fullWidth sx={{ mb: 2 }}>
-                <InputLabel>Calendar</InputLabel>
+                <InputLabel>{t('calendar:event.calendar')}</InputLabel>
                 <Select
                   value={eventDialog.sourceId || ''}
                   label={t('calendar:event.calendar')}
@@ -1976,7 +1976,7 @@ const CalendarWidget = ({
 
             <TextField
               fullWidth
-              label="Title"
+              label={t('common:labels.title')}
               value={eventForm.title}
               onChange={(e) => setEventForm({ ...eventForm, title: e.target.value })}
               sx={{ mb: 2 }}
@@ -2051,7 +2051,7 @@ const CalendarWidget = ({
 
             <TextField
               fullWidth
-              label="Description"
+              label={t('common:labels.description')}
               value={eventForm.description}
               onChange={(e) => setEventForm({ ...eventForm, description: e.target.value })}
               multiline
@@ -2193,7 +2193,7 @@ const CalendarWidget = ({
                             Last sync: {formatLastSync(syncStatus[calendar.id]?.last_sync_at)}
                           </Typography>
                           {syncStatus[calendar.id]?.last_sync_status === 'error' && (
-                            <Chip label="Error" size="small" color="error" sx={{ height: 16, fontSize: '0.6rem' }} />
+                            <Chip label={t('common:labels.error')} size="small" color="error" sx={{ height: 16, fontSize: '0.6rem' }} />
                           )}
                           {syncStatus[calendar.id]?.event_count > 0 && (
                             <Chip
@@ -2266,9 +2266,9 @@ const CalendarWidget = ({
                 {getWeekdayOptions().map(opt => (
                   <MenuItem key={`month-${opt.value}`} value={opt.value}>{opt.label}</MenuItem>
                 ))}
-                <MenuItem value="first-day-of-month">1st day of month</MenuItem>
-                <MenuItem value="yesterday">Yesterday</MenuItem>
-                <MenuItem value="today">Today</MenuItem>
+                <MenuItem value="first-day-of-month">{t('calendar:settings.firstDayOfMonth')}</MenuItem>
+                <MenuItem value="yesterday">{t('calendar:settings.yesterday')}</MenuItem>
+                <MenuItem value="today">{t('calendar:settings.today')}</MenuItem>
               </Select>
             </FormControl>
 
@@ -2608,7 +2608,7 @@ const CalendarWidget = ({
             />
 
             <FormControl fullWidth sx={{ mb: 2 }}>
-              <InputLabel>Calendar Type</InputLabel>
+              <InputLabel>{t('calendar:sources.type')}</InputLabel>
               <Select
                 value={calendarForm.type}
                 label={t('calendar:sources.type')}
@@ -2619,7 +2619,7 @@ const CalendarWidget = ({
                 <MenuItem value="Google" disabled={!googleAccountConnected}>
                   Google Calendar {googleAccountConnected ? '' : '(connect in Admin > Connections)'}
                 </MenuItem>
-                <MenuItem value="Apple">Apple iCloud Calendar</MenuItem>
+                <MenuItem value="Apple">{t('calendar:sources.typeApple')}</MenuItem>
               </Select>
             </FormControl>
 
@@ -2627,10 +2627,10 @@ const CalendarWidget = ({
               <Box sx={{ mb: 2 }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
                   <FormControl fullWidth>
-                    <InputLabel>Google Calendar</InputLabel>
+                    <InputLabel>{t('calendar:sources.typeGoogle')}</InputLabel>
                     <Select
                       value={calendarForm.url || ''}
-                      label="Google Calendar"
+                      label={t('calendar:sources.typeGoogle')}
                       onChange={(e) => {
                         const cal = googleCalendars.find((c) => c.id === e.target.value);
                         setCalendarForm({
@@ -2673,9 +2673,7 @@ const CalendarWidget = ({
             ) : calendarForm.type === 'Apple' ? (
               <Box sx={{ mb: 2 }}>
                 <Alert severity="info" sx={{ mb: 2 }}>
-                  Requires an <strong>app-specific password</strong> from{' '}
-                  <strong>appleid.apple.com</strong> → Sign-In &amp; Security → App-Specific Passwords.
-                  Two-factor authentication must be enabled on your Apple ID.
+                  {t('calendar:sources.icloudHelp')}
                 </Alert>
                 <TextField
                   fullWidth
@@ -2700,10 +2698,10 @@ const CalendarWidget = ({
                 />
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
                   <FormControl fullWidth>
-                    <InputLabel>iCloud Calendar</InputLabel>
+                    <InputLabel>{t('calendar:sources.typeIcloud')}</InputLabel>
                     <Select
                       value={calendarForm.url || ''}
-                      label="iCloud Calendar"
+                      label={t('calendar:sources.typeIcloud')}
                       onChange={(e) => {
                         const cal = appleCalendars.find((c) => c.id === e.target.value);
                         setCalendarForm({
@@ -2789,7 +2787,7 @@ const CalendarWidget = ({
             )}
 
             <Box sx={{ mb: 2 }}>
-              <Typography variant="subtitle2" sx={{ mb: 1 }}>Calendar Color</Typography>
+              <Typography variant="subtitle2" sx={{ mb: 1 }}>{t('calendar:sources.color')}</Typography>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <Box
                   sx={{

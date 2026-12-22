@@ -162,7 +162,12 @@
     "uploadHtml": "Upload HTML Widget",
     "githubRepo": "GitHub Plugin Repository",
     "refreshAvailable": "REFRESH AVAILABLE PLUGINS",
-    "install": "Install"
+    "install": "Install",
+    "autoRefresh": "Auto-Refresh Interval",
+    "inactivityTimeout": "Inactivity Timeout",
+    "volume": "Volume",
+    "tabsRequired": "Required: select at least one tab when this widget is enabled.",
+    "tabsHint": "Select which tabs this widget should appear on."
   },
   "plugins": {
     "settings": "Plugin Settings",
@@ -212,7 +217,9 @@
       "pinTitle": "Enter the admin PIN to change what this plugin may use",
       "wrongPin": "Wrong PIN. The plugin’s permissions weren’t changed.",
       "failed": "Couldn’t save the plugin’s permissions."
-    }
+    },
+    "tabsRequired": "Required: select at least one tab when this plugin is enabled.",
+    "tabsHint": "Select which tabs this plugin should appear on."
   },
   "devices": {
     "manageHelp": "Manage devices and copy tabs/widget settings between them. Copying will overwrite the current device tabs and widget assignments.",
@@ -335,7 +342,8 @@
         "chores": "Chores",
         "photos": "Photos"
       }
-    }
+    },
+    "vacationAria": "Vacation screensaver"
   },
   "thisDisplay": {
     "heading": "This Display",
@@ -483,10 +491,11 @@
     "resume": "Resume",
     "pausedShort": "⏸ Paused",
     "pausedHidden": "⏸ Paused, hidden from the store",
-    "addToStore": "Add to store (one-time redeemable offer)",
+    "addToStore": "Add to store",
     "addToStoreRepeatable": "Add to store (stays on the shelf after each redemption)",
     "removeFromStore": "Remove from store",
-    "declineAndRemove": "Decline request and remove from store"
+    "declineAndRemove": "Decline request and remove from store",
+    "addToStoreOneTime": "Add to store (one-time redeemable offer)"
   },
   "security": {
     "heading": "Security Settings",
@@ -614,7 +623,9 @@
     "updateAvailable": "HomeGlow {{latest}} is available. You are running {{current}}.",
     "releaseNotes": "Release notes",
     "upToDate": "You are on the latest release ({{current}}).",
-    "testBuild": "This is a test build. The latest release is {{latest}}."
+    "testBuild": "This is a test build. The latest release is {{latest}}.",
+    "unknown": "Unknown",
+    "noTags": "No tags found for this commit."
   },
   "timezone": {
     "heading": "Time Zone",
@@ -933,7 +944,14 @@
     "cancelled": "The staged restore was cancelled. Nothing was changed.",
     "actionFailed": "That did not work.",
     "driveHeading": "Google Drive",
-    "driveNotConnected": "Connect a Google account above to also back up to Google Drive every night, and restore from those backups here."
+    "driveNotConnected": "Connect a Google account above to also back up to Google Drive every night, and restore from those backups here.",
+    "driveAutoHeading": "Automated Nightly Backups",
+    "driveAutoHelp": "Automatically creates a backup snapshot every day",
+    "driveAvailableHeading": "Available Cloud Backups",
+    "driveKeepCurrent": "Keep Current Data",
+    "driveScheduledTime": "Scheduled Backup Time",
+    "driveNoBackups": "No backups found in Google Drive.",
+    "driveRestoreConfirm": "Restore this backup?"
   },
   "notify": {
     "heading": "Notifications",
@@ -1248,5 +1266,20 @@
     "seconds_other": "{{count}} seconds",
     "whenIsNot": "When {{name}} is not {{state}}",
     "whenIs": "When {{name}} is {{state}}"
+  },
+  "googleAccount": {
+    "heading": "Google Account",
+    "clientId": "Client ID",
+    "clientSecret": "Client Secret",
+    "redirectUri": "Redirect URI",
+    "copyRedirect": "Copy redirect URI",
+    "connected": "Connected",
+    "loading": "Loading Google connection...",
+    "encryptionHelp": "The server encryption key is unavailable or invalid. Check the server logs, then either set a valid ENCRYPTION_KEY in your .env, or delete the file at server/data/.encryption-key and restart the server to regenerate one automatically."
+  },
+  "sound": {
+    "preview": "Preview sound",
+    "upload": "Upload a sound",
+    "delete": "Delete this sound"
   }
 }

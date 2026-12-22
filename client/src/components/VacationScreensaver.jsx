@@ -1,4 +1,5 @@
 import React, { useEffect, useCallback, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Box } from '@mui/material';
 import { usePageVisibility } from '../hooks/useScreenActivity.js';
 
@@ -18,6 +19,7 @@ const GRAVITY_PX_S2 = 1200;
 const randomBetween = (min, max) => min + Math.random() * (max - min);
 
 const VacationScreensaver = ({ onExit, keepScreenAwake }) => {
+  const { t } = useTranslation(['admin']);
   const pageVisible = usePageVisibility();
   // Particle ids drive React rendering; positions are advanced with direct
   // style writes in the rAF loop so 60fps motion causes zero re-renders.
@@ -152,7 +154,7 @@ const VacationScreensaver = ({ onExit, keepScreenAwake }) => {
     <Box
       onClick={handleExit}
       onTouchStart={handleExit}
-      aria-label="Vacation screensaver"
+      aria-label={t('admin:screensaver.vacationAria')}
       sx={{
         position: 'fixed',
         top: 0,

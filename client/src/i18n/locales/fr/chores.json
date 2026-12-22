@@ -14,7 +14,7 @@
     "pickerLabel": "Icône",
     "none": "Aucune icône",
     "noneShort": "Aucun",
-    "customPlaceholder": "Emoji",
+    "customPlaceholder": "Émoji",
     "customLabel": "Votre propre emoji (tapez ou collez-en un)",
     "bed": "Lit",
     "clothes": "Vêtements",
@@ -125,7 +125,8 @@
     "revokeAndAssign": "Révoquer la récompense actuelle et l'attribuer",
     "keepAndAssign": "Conserver la récompense actuelle et attribuer",
     "bonusWhenCompleted": "{{pointsIcon}} Bonus une fois terminé",
-    "confirm": "Transfert"
+    "confirm": "Transfert",
+    "title": "Transférer \"{{title}}\""
   },
   "snooze": {
     "menuItem": "Reporter la date d'échéance",
@@ -135,7 +136,8 @@
     "nextWeek": "La semaine prochaine",
     "until": "Répéter jusqu'à",
     "confirm": "Somnoler",
-    "invalidDate": "Entrez une date et une heure valides jusqu'à lesquelles répéter la répétition."
+    "invalidDate": "Entrez une date et une heure valides jusqu'à lesquelles répéter la répétition.",
+    "title": "Répéter \"{{title}}\""
   },
   "prizeStore": {
     "paused": "Ce prix est actuellement suspendu.",
@@ -682,7 +684,7 @@
     "missedKeepHint": "Il est reporté au lendemain jusqu'à ce qu'il soit coché.",
     "choresTitle": "Choisissez les tâches",
     "reviewTitle": "Vérifiez et ajoutez",
-    "reviewSentence": "{{name}}: {{chores}}. {{timing}}.",
+    "reviewSentence": "{{name}} : {{chores}}. {{timing}}.",
     "reviewKeep": "Chacun reste jusqu’à ce qu’il soit terminé.",
     "reviewDrop": "Chacun s'en va à la fin de sa journée.",
     "reviewMoves_one": "{{count}} d'entre eux ont déjà un planning pour cette personne : elle déménage ici.",
