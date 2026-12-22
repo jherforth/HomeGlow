@@ -1,0 +1,79 @@
+{
+  "widget": {
+    "title": "Photos",
+    "play": "Lire le diaporama",
+    "pause": "Suspendre le diaporama",
+    "reload": "Recharger les photos",
+    "openSettings": "Paramètres des photos",
+    "noPhotos": "Aucune photo disponible. Ajoutez une source de photo dans les paramètres.",
+    "photoAlt": "Photo"
+  },
+  "settings": {
+    "sources": "Sources de photos",
+    "addSource": "Ajouter une source",
+    "noSources": "Aucune source de photo configurée",
+    "photosPerView": "Photos par vue",
+    "photoSize": "Taille des photos",
+    "transitionEffect": "Effet de transition",
+    "slideshowSpeed": "Vitesse du diaporama"
+  },
+  "size": {
+    "auto": "Auto (ajuster le widget)",
+    "extraLarge": "Très grand (880px)",
+    "large": "Grand (720 px)",
+    "medium": "Moyen (580px)",
+    "small": "Petit (450px)",
+    "extraSmall": "Très petit (300px)"
+  },
+  "transition": {
+    "fade": "Disparaître",
+    "slide": "Glisser"
+  },
+  "speed": {
+    "fast": "Rapide (3s)",
+    "normal": "Normale (5s)",
+    "slow": "Lent (10 s)",
+    "verySlow": "Très lent (30 s)"
+  },
+  "source": {
+    "name": "Nom de la source",
+    "type": "Taper",
+    "immich": "Immich",
+    "homeglow": "AccueilGlow Photos",
+    "google": "GooglePhotos",
+    "immichUrl": "URL du serveur Immich",
+    "immichUrlPlaceholder": "URL de votre serveur Immich",
+    "apiKey": "Clé API",
+    "apiKeyHelp": "Obtenir depuis les paramètres Immich → Clés API",
+    "albumId": "Identifiant de l'album (facultatif)",
+    "albumIdHelp": "Laisser vide pour afficher toutes les photos",
+    "saveFirst": "Enregistrez d'abord cette source, puis ouvrez la page de téléchargement pour ajouter des photos depuis votre appareil.",
+    "uploadExplain": "Téléchargez des photos directement depuis votre appareil. Ils seront stockés sur votre serveur HomeGlow et affichés dans ce widget.",
+    "openUploadPage": "Ouvrir la page de téléchargement",
+    "mobileHint": "La page de téléchargement est adaptée aux appareils mobiles : ouvrez-la sur votre téléphone pour télécharger des photos directement à partir de votre pellicule.",
+    "testConnection": "Tester la connexion",
+    "googlePicker": {
+      "explain": "Choisissez des photos de votre compte Google. Ils seront téléchargés sur votre serveur HomeGlow afin qu'ils continuent de fonctionner même si la session partagée expire.",
+      "pickPhotos": "Choisir des photos dans Google Photos",
+      "waiting": "En attendant que vous choisissiez des photos dans Google Photos…",
+      "popupBlocked": "Votre navigateur a bloqué la fenêtre Google Photos.",
+      "openManually": "Ouvrez-le manuellement",
+      "cancel": "Annuler",
+      "timedOut": "Le délai d'attente d'une sélection Google Photos a expiré. Vous pouvez réessayer.",
+      "startFailed": "Impossible de démarrer une session de sélection Google Photos.",
+      "ingestFailed": "Impossible de télécharger les photos que vous avez sélectionnées.",
+      "result": "Ajout de {{added}}, saut de {{skipped}}, échec de {{failed}} sur {{total}}.",
+      "noAccount": "Connectez d'abord un compte Google depuis le panneau d'administration → Système → Connexions, puis revenez ici.",
+      "missingScope": "Cette connexion Google n'inclut pas l'autorisation Photos. Reconnectez-vous depuis le panneau d'administration → Système → Connexions avec l'option Photos activée.",
+      "pickedTitle": "Photos sélectionnées ({{count}})",
+      "pickedEmpty": "Aucune photo sélectionnée pour l'instant. Utilisez le bouton de sélection ci-dessus pour en choisir."
+    }
+  },
+  "confirm": {
+    "deleteSource": "Êtes-vous sûr de vouloir supprimer cette source de photo ?"
+  },
+  "errors": {
+    "saveBeforeTesting": "Veuillez enregistrer la source de la photo avant de tester",
+    "saveFailed": "Échec de l'enregistrement de la source de la photo. Veuillez réessayer."
+  }
+}
