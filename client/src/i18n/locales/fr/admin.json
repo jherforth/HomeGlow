@@ -650,7 +650,7 @@
   "appearance": {
     "theme": "Thème",
     "themeDescriptions": {
-      "classic": "Le propre look de HomeGlow."
+      "classic": "L'apparence d'origine de HomeGlow."
     },
     "heading": "Apparence",
     "subtitle": "Le ménage définit l’apparence par défaut. Cet affichage peut remplacer n’importe quelle partie de celui-ci.",
@@ -703,7 +703,7 @@
       "nightHint": "Les scènes de nuit constituent le mode sombre de ce thème. Réglez le mode sur Auto pour qu'ils suivent le coucher du soleil.",
       "preview": "Aperçu d'une scène",
       "live": "Le temps dehors",
-      "previewHelp": "Affiche la scène sur cet écran pendant {{minutes}} minutes, s'il affiche ce thème. Rien n'est sauvegardé. Le bouton mode du dock affiche son look nocturne.",
+      "previewHelp": "Affiche la scène sur cet écran pendant {{minutes}} minutes, s'il affiche ce thème. Rien n'est sauvegardé. Le bouton mode du dock affiche son apparence nocturne.",
       "defaultScene": "Défaut"
     }
   },
@@ -740,7 +740,7 @@
   },
   "panelTabs": {
     "dashboard": "Tableau de bord",
-    "look": "Regarder",
+    "look": "Apparence",
     "displays": "Affichages",
     "family": "Famille",
     "security": "Sécurité",
@@ -828,7 +828,7 @@
     "layoutList": "Liste",
     "columns": "Tuiles à travers",
     "columnsAuto": "Ajuster le widget",
-    "style": "Regarder",
+    "style": "Aspect",
     "styles": {
       "classic": "Classique",
       "bold": "Audacieux"
@@ -1002,7 +1002,7 @@
     "notConnected": "Connectez Home Assistant dans Système → Connexions, et chaque téléphone avec son application Companion sera répertorié ici.",
     "openConnections": "Connexions ouvertes",
     "disconnected": "Home Assistant n'est pas connecté, donc ces téléphones n'entendent rien jusqu'à ce qu'il le soit à nouveau.",
-    "refresh": "Regarde encore",
+    "refresh": "Actualiser",
     "phone": "Téléphone",
     "none": "Home Assistant n’a pas de téléphone avec l’application Companion.",
     "off": "Désactivé",
