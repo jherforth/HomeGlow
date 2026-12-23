@@ -125,7 +125,8 @@
     "revokeAndAssign": "Retirar la recompensa actual y asignar",
     "keepAndAssign": "Mantener la recompensa actual y asignar",
     "bonusWhenCompleted": "{{pointsIcon}} Bonificación al completar",
-    "confirm": "Transferir"
+    "confirm": "Transferir",
+    "title": "Transferir \"{{title}}\""
   },
   "snooze": {
     "menuItem": "Posponer la fecha",
@@ -135,7 +136,8 @@
     "nextWeek": "La próxima semana",
     "until": "Posponer hasta",
     "confirm": "Posponer",
-    "invalidDate": "Introduce una fecha y hora válidas para posponer."
+    "invalidDate": "Introduce una fecha y hora válidas para posponer.",
+    "title": "Posponer \"{{title}}\""
   },
   "prizeStore": {
     "paused": "Ese premio está en pausa ahora mismo.",

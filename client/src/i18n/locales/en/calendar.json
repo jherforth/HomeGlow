@@ -60,7 +60,10 @@
     "appleCalendar": "iCloud Calendar",
     "appleReadOnly": "Events sync read-only from iCloud using CalDAV.",
     "confirmDelete": "Are you sure you want to delete this calendar?",
-    "saveBeforeTesting": "Please save the calendar before testing"
+    "saveBeforeTesting": "Please save the calendar before testing",
+    "typeIcloud": "iCloud Calendar",
+    "icloudPasswordHelp": "app-specific password",
+    "icloudHelp": "Requires an app-specific password from appleid.apple.com → Sign-In & Security → App-Specific Passwords. Two-factor authentication must be enabled on your Apple ID."
   },
   "settings": {
     "dedupe": "Merge duplicate events across calendars",
@@ -91,7 +94,8 @@
     "idleReturnHeading": "Auto-return to today",
     "idleReturnHelp": "After this many minutes without any interaction, the calendar jumps back to today. The view (month or week) is left alone.",
     "idleReturnMinutes": "Minutes idle",
-    "idleReturnDisabledHint": "Set to 0 (or leave empty) to turn auto-return off."
+    "idleReturnDisabledHint": "Set to 0 (or leave empty) to turn auto-return off.",
+    "firstDayOfMonth": "1st day of month"
   },
   "refresh": {
     "disabled": "Disabled",

@@ -34,7 +34,8 @@
     "language": "Idioma",
     "sortBy": "Ordenar por",
     "ascending": "Ascendente",
-    "descending": "Descendente"
+    "descending": "Descendente",
+    "error": "Error"
   },
   "errors": {
     "generic": "Algo salió mal. Inténtalo de nuevo.",
@@ -44,7 +45,8 @@
   "pin": {
     "confirmWithAdminPin": "Confirmar con el PIN de administrador",
     "statusCheckFailed": "No se pudo comprobar el estado del PIN. Inténtalo de nuevo.",
-    "tooManyTries": "Demasiados PIN incorrectos. Inténtalo de nuevo en {{seconds}} segundos."
+    "tooManyTries": "Demasiados PIN incorrectos. Inténtalo de nuevo en {{seconds}} segundos.",
+    "rememberDevice": "Recordar PIN en este dispositivo"
   },
   "language": {
     "label": "Idioma",
@@ -160,5 +162,17 @@
     "amount": "{{amount}} {{pointsIcon}}",
     "gain": "+{{amount}} {{pointsIcon}}",
     "icon": "{{pointsIcon}}"
+  },
+  "dock": {
+    "home": "Hogar",
+    "settings": "Ajustes",
+    "moveResize": "Mover/Cambiar tamaño",
+    "lightMode": "Modo de luz",
+    "darkMode": "Modo oscuro",
+    "autoMode": "Modo automático",
+    "addTab": "Agregar nueva pestaña"
+  },
+  "countdown": {
+    "refresh": "Actualizar ahora"
   }
 }

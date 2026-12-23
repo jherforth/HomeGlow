@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Box,
   Select,
@@ -29,6 +30,7 @@ const SoundPicker = ({
   size = 'small',
   disabled = false,
 }) => {
+  const { t } = useTranslation(['admin']);
   const [sounds, setSounds] = useState([]);
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -149,7 +151,7 @@ const SoundPicker = ({
         </Select>
       </FormControl>
 
-      <Tooltip title="Preview sound">
+      <Tooltip title={t('admin:sound.preview')}>
         <span>
           <IconButton size="small" onClick={handlePreview} disabled={disabled || loading || (sounds.length === 0)}>
             {previewRef.current ? <Stop fontSize="small" /> : <PlayArrow fontSize="small" />}
@@ -158,7 +160,7 @@ const SoundPicker = ({
       </Tooltip>
 
       {allowUpload && (
-        <Tooltip title="Upload a sound">
+        <Tooltip title={t('admin:sound.upload')}>
           <span>
             <IconButton size="small" onClick={handleUploadClick} disabled={disabled || uploading}>
               {uploading ? <CircularProgress size={16} /> : <Upload fontSize="small" />}
@@ -168,7 +170,7 @@ const SoundPicker = ({
       )}
 
       {canDelete && (
-        <Tooltip title="Delete this sound">
+        <Tooltip title={t('admin:sound.delete')}>
           <span>
             <IconButton size="small" color="error" onClick={handleDelete} disabled={disabled}>
               <Delete fontSize="small" />

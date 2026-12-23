@@ -60,7 +60,10 @@
     "appleCalendar": "Calendario de iCloud",
     "appleReadOnly": "Los eventos se sincronizan solo de lectura desde iCloud con CalDAV.",
     "confirmDelete": "¿Seguro que quieres eliminar este calendario?",
-    "saveBeforeTesting": "Guarda el calendario antes de probarlo"
+    "saveBeforeTesting": "Guarda el calendario antes de probarlo",
+    "typeIcloud": "Calendario de iCloud",
+    "icloudPasswordHelp": "contraseña específica de la aplicación",
+    "icloudHelp": "Requiere una contraseña específica de la aplicación desde appleid.apple.com → Inicio de sesión y seguridad → Contraseñas específicas de la aplicación. La autenticación de dos factores debe estar habilitada en su ID de Apple."
   },
   "settings": {
     "dedupe": "Combinar eventos duplicados entre calendarios",
@@ -91,7 +94,8 @@
     "idleReturnHeading": "Volver a hoy automáticamente",
     "idleReturnHelp": "Tras estos minutos sin ninguna interacción, el calendario vuelve al día de hoy. La vista (mes o semana) se mantiene.",
     "idleReturnMinutes": "Minutos sin actividad",
-    "idleReturnDisabledHint": "Pon 0 (o déjalo vacío) para desactivarlo."
+    "idleReturnDisabledHint": "Pon 0 (o déjalo vacío) para desactivarlo.",
+    "firstDayOfMonth": "1er día del mes"
   },
   "refresh": {
     "disabled": "Desactivado",
