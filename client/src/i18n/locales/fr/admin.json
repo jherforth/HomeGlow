@@ -656,7 +656,7 @@
     "subtitle": "Le foyer définit l’apparence par défaut. Cet écran peut remplacer n’importe quelle partie.",
     "scopeDevice": "Cet écran",
     "scopeHousehold": "Foyer",
-    "useHousehold": "Utiliser le foyer",
+    "useHousehold": "Utiliser le paramètre du foyer",
     "mode": "Clair / Foncé / Automatique",
     "modes": {
       "light": "Lumière",
