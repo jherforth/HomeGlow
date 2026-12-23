@@ -175,7 +175,7 @@
   "visibility": {
     "openSettings": "Paramètres du widget de corvée",
     "heading": "Afficher sur cet écran",
-    "helper": "Choisissez quelles personnes apparaissent sous forme de colonnes sur cet affichage. D’autres continuent de voir tout le monde.",
+    "helper": "Choisissez quelles personnes apparaissent sous forme de colonnes sur cet écran. D’autres continuent de voir tout le monde.",
     "noUsers": "Aucune personne à montrer pour l'instant.",
     "allHiddenTitle": "Personne n'apparaît sur cet écran",
     "allHiddenBody": "Ouvrez les paramètres du widget de corvée (icône d'engrenage) et rallumez quelqu'un."

@@ -50,9 +50,9 @@
   },
   "language": {
     "label": "Langue",
-    "helper": "S’applique uniquement à cet affichage. Les autres appareils conservent leur propre langue.",
+    "helper": "S’applique uniquement à cet écran. Les autres appareils conservent leur propre langue.",
     "householdDefault": "Défaut du foyer",
-    "householdDefaultHelper": "Les nouveaux affichages démarrent dans cette langue jusqu'à ce qu'ils choisissent la leur."
+    "householdDefaultHelper": "Les nouveaux écrans démarrent dans cette langue jusqu'à ce qu'ils choisissent la leur."
   },
   "layout": {
     "save": "Enregistrer la mise en page"
@@ -70,7 +70,7 @@
     "freeDay": "Rien de prévu"
   },
   "update": {
-    "available": "HomeGlow {{latest}} est disponible. Cet affichage exécute {{current}}.",
+    "available": "HomeGlow {{latest}} est disponible. Cet écran exécute {{current}}.",
     "details": "Paramètres → À propos contient les notes de version."
   },
   "expand": {
@@ -153,8 +153,8 @@
     "unlock": "Déverrouiller la mise en page",
     "lock": "Disposition des verrous",
     "pinTitle": "Entrez le code PIN d'administrateur pour mettre en miroir",
-    "notFoundTitle": "Affichage introuvable",
-    "notFoundMessage": "Aucun affichage nommé « {{name}} » n'existe, il ne peut donc pas être mis en miroir.",
+    "notFoundTitle": "Écran introuvable",
+    "notFoundMessage": "Aucun écran nommé « {{name}} » n'existe, il ne peut donc pas être mis en miroir.",
     "backToDashboard": "Retour à mon tableau de bord"
   },
   "points": {

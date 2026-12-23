@@ -1,7 +1,7 @@
 {
   "interface": {
     "languageSection": "Langue et région",
-    "languageSubtitle": "Langue pour cet affichage"
+    "languageSubtitle": "Langue pour cet écran"
   },
   "language": {
     "saved": "Langue mise à jour.",
@@ -90,7 +90,7 @@
     "cannotDeleteCurrentDevice": "Vous ne pouvez pas supprimer l'appareil actuel.",
     "deviceDeleted": "Appareil supprimé avec succès.",
     "deviceDeleteFailed": "Échec de la suppression de l'appareil. Veuillez réessayer.",
-    "screensaverSaved": "Paramètres de l'écran de veille enregistrés pour cet affichage.",
+    "screensaverSaved": "Paramètres de l'écran de veille enregistrés pour cet écran.",
     "screensaverFailed": "Échec de l'enregistrement des paramètres de l'écran de veille. Veuillez réessayer.",
     "vacationSaved": "Mode vacances enregistré pour tout le foyer.",
     "vacationFailed": "Échec de l'enregistrement des paramètres du mode vacances. Veuillez réessayer.",
@@ -114,7 +114,7 @@
     "pinDevicesForgetFailed": "Impossible de mettre à jour les appareils. Essayer à nouveau.",
     "pinChangedDevicesForgotten": "Code PIN mis à jour. Il sera demandé à nouveau à chaque appareil.",
     "pinChangedDevicesNotForgotten": "Code PIN mis à jour, mais certains appareils peuvent toujours l'ignorer. Utilisez « Exiger à nouveau le code PIN sur tous les appareils ».",
-    "displaySaved": "Paramètres enregistrés pour cet affichage."
+    "displaySaved": "Paramètres enregistrés pour cet écran."
   },
   "confirm": {
     "deletePrize": "Êtes-vous sûr de vouloir supprimer cette récompense ?",
@@ -229,7 +229,7 @@
     "lastUpdated": "Dernière mise à jour",
     "renameCurrent": "Renommer l'appareil actuel",
     "copyToCurrent": "Copiez cet appareil dans le répertoire actuel",
-    "remoteControl": "Télécommande (refléter cet affichage)",
+    "remoteControl": "Télécommande (refléter cet écran)",
     "deleteDevice": "Supprimer l'appareil",
     "copyTitle": "Copier les paramètres de l'appareil",
     "copyExplain": "Cette action COPIERA tous les onglets et paramètres de widget du périphérique sélectionné vers ce client actuel.",
@@ -346,9 +346,9 @@
     "vacationAria": "Écran de veille de vacances"
   },
   "thisDisplay": {
-    "heading": "Cet affichage",
+    "heading": "Cet écran",
     "help": "Paramètres pour cet écran uniquement. Chaque écran et chaque téléphone conserve le sien.",
-    "save": "Enregistrer les paramètres d'affichage"
+    "save": "Enregistrer les paramètres de l'écran"
   },
   "vacation": {
     "heading": "Mode vacances",
@@ -509,34 +509,34 @@
   },
   "controls": {
     "heading": "Commandes sur les écrans",
-    "help": "Choisissez quel parent contrôle chaque affichage proposé. Masquer un contrôle empêche uniquement cet affichage de le dessiner – ce n’est pas un mot de passe et tout ce qui est masqué est toujours disponible ici.",
-    "defaultHeading": "Par défaut pour les nouveaux affichages",
-    "defaultHelp": "Les affichages sans réglage propre suivent cela, y compris les affichages ajoutés ultérieurement.",
-    "displaysHeading": "Chaque affichage",
+    "help": "Choisissez quels contrôles chaque écran propose. Masquer un contrôle empêche uniquement cet écran de le dessiner — ce n'est pas un mot de passe, et tout ce qui est masqué reste disponible ici.",
+    "defaultHeading": "Par défaut pour les nouveaux écrans",
+    "defaultHelp": "Les écrans sans réglage propre suivent cela, y compris les écrans ajoutés ultérieurement.",
+    "displaysHeading": "Chaque écran",
     "noDisplays": "Aucun écran n'a encore été enregistré.",
-    "loading": "Affichages de lecture...",
-    "loadFailed": "Impossible de lire les affichages. Utilisez Actualiser pour réessayer.",
+    "loading": "Lecture des écrans...",
+    "loadFailed": "Impossible de lire les écrans. Utilisez Actualiser pour réessayer.",
     "presetLabel": "Contrôles offerts",
     "switchHint": "Allumé signifie que le contrôle est affiché.",
     "futureDefaultOn": "Les contrôles ajoutés ultérieurement seront activés par défaut.",
     "futureDefaultOff": "Les contrôles ajoutés ultérieurement seront désactivés par défaut.",
     "coreGroup": "Commandes intégrées",
-    "inheritingHelp": "Ces commutateurs suivent les valeurs par défaut du foyer. Choisissez Contrôle total ou Affichage mural pour donner à cet affichage un paramètre qui lui est propre.",
+    "inheritingHelp": "Ces commutateurs suivent les valeurs par défaut du foyer. Choisissez Contrôle total ou Écran mural pour donner à cet écran un paramètre qui lui est propre.",
     "unreadableHelp": "Nous n'avons pas pu lire les paramètres de cet écran, donc ce qu'il propose est inconnu. Rien n'a été changé pour cela.",
     "unlockedNotice": "Cet écran mémorise le code PIN administrateur, il est donc exempté et offre tous les contrôles. Les paramètres ci-dessous sont enregistrés mais ne sont pas effectifs ici. Utilisez \"{{action}}\" ci-dessus pour les appliquer à nouveau.",
-    "saveFailed": "Impossible d'enregistrer cette modification, les affichages ont donc été lus à nouveau.",
+    "saveFailed": "Impossible d'enregistrer cette modification, les écrans ont donc été lus à nouveau.",
     "saving": "Enregistrer les modifications",
     "currentUnknownHelp": "Nous n'avons pas pu lire les paramètres de l'écran que vous utilisez, nous ne pouvons donc pas dire si une modification ici enlèverait des contrôles.",
     "presets": {
       "householdDefault": "Défaut du foyer",
       "fullControl": "Contrôle total",
-      "wallDisplay": "Affichage mural",
+      "wallDisplay": "Écran mural",
       "custom": "Coutume",
       "unknown": "Inconnu"
     },
     "status": {
       "inheriting": "Utilisation des paramètres par défaut du foyer",
-      "unreadable": "Impossible de lire cet affichage"
+      "unreadable": "Impossible de lire cet écran"
     },
     "items": {
       "addChore": "Ajouter une corvée",
@@ -551,7 +551,7 @@
       "weatherSettings": "Paramètres météo (emplacement et unités)"
     },
     "confirm": {
-      "title": "Restreindre également cet affichage ?",
+      "title": "Restreindre également cet écran ?",
       "body": "« {{device}} » est l'écran que vous utilisez et il suit les valeurs par défaut du foyer, ce changement lui enlèverait donc des contrôles.",
       "keepFull": "Gardez le contrôle total ici",
       "applyHere": "Postulez ici aussi",
@@ -561,8 +561,8 @@
       "title": "Remplacer les paramètres de contrôle individuels ?",
       "display_one": "\"{{device}}\" a des commandes réglées individuellement. \"{{preset}}\" les remplace tous, et 1 commutateur ci-dessous change.",
       "display_other": "\"{{device}}\" a des commandes réglées individuellement. \"{{preset}}\" les remplace tous et les commutateurs {{count}} ci-dessous changent.",
-      "household_one": "La valeur par défaut a des contrôles définis individuellement. \"{{preset}}\" les remplace tous, pour chaque affichage qui suit la valeur par défaut, et 1 commutateur en dessous change.",
-      "household_other": "La valeur par défaut a des contrôles définis individuellement. \"{{preset}}\" les remplace tous, pour chaque affichage qui suit la valeur par défaut, et les commutateurs {{count}} en dessous changent.",
+      "household_one": "La valeur par défaut a des contrôles définis individuellement. \"{{preset}}\" les remplace tous, pour chaque écran qui suit la valeur par défaut, et 1 commutateur en dessous change.",
+      "household_other": "La valeur par défaut a des contrôles définis individuellement. \"{{preset}}\" les remplace tous, pour chaque écran qui suit la valeur par défaut, et les commutateurs {{count}} en dessous changent.",
       "confirm": "Remplacer"
     }
   },
@@ -653,8 +653,8 @@
       "classic": "L'apparence d'origine de HomeGlow."
     },
     "heading": "Apparence",
-    "subtitle": "Le foyer définit l’apparence par défaut. Cet affichage peut remplacer n’importe quelle partie de celui-ci.",
-    "scopeDevice": "Cet affichage",
+    "subtitle": "Le foyer définit l’apparence par défaut. Cet écran peut remplacer n’importe quelle partie.",
+    "scopeDevice": "Cet écran",
     "scopeHousehold": "Foyer",
     "useHousehold": "Utiliser le foyer",
     "mode": "Clair / Foncé / Automatique",
@@ -671,9 +671,9 @@
     },
     "autoDark": "Localisation en mode automatique",
     "dimming": {
-      "heading": "Gradation de l'affichage",
+      "heading": "Assombrissement de l'écran",
       "help": "Atténue le tableau de bord lui-même après une période sans interaction, pour les panneaux muraux dont le rétroéclairage est encore trop lumineux à son réglage le plus bas. L'écran reste vivant, juste plus sombre.",
-      "enabled": "Assombrir l'affichage lorsqu'il est inactif",
+      "enabled": "Assombrir l'écran lorsqu'il est inactif",
       "pixelShift": "Changement de pixels",
       "pixelShiftHelp": "Déplacez l'ensemble de l'image de quelques pixels toutes les quelques minutes, afin que les éléments statiques du tableau de bord ne soient jamais placés exactement sur les mêmes pixels. Aide à empêcher la persistance de l’image sur les écrans permanents. Fonctionne que la gradation soit activée ou non.",
       "day": "Luminosité diurne",
@@ -686,9 +686,9 @@
     },
     "resolvedLocation": "Utilisation de {{name}}",
     "locationNotFound": "Emplacement introuvable. Essayez une ville, une ville et un état, une ville et un pays ou un code postal.",
-    "saveDevice": "Enregistrer pour cet affichage",
+    "saveDevice": "Enregistrer pour cet écran",
     "saveHousehold": "Enregistrer pour le foyer",
-    "makeHouseholdDefault": "Faire de cet affichage l'affichage par défaut du foyer",
+    "makeHouseholdDefault": "Faire de cet écran celui par défaut du foyer",
     "saved": "Apparence enregistrée.",
     "madeHouseholdDefault": "L'apparence de cet écran est désormais celle par défaut de la maison.",
     "saveFailed": "Impossible d'enregistrer les paramètres d'apparence.",
@@ -728,7 +728,7 @@
     },
     "useImage": "Utilisez cette photo",
     "deleteImage": "Supprimer cette photo",
-    "confirmDeleteImage": "Supprimer cette photo pour chaque affichage et onglet qui l'utilise ?",
+    "confirmDeleteImage": "Supprimer cette photo pour chaque écran et onglet qui l'utilise ?",
     "noImages": "Pas encore de photos. Téléchargez-en un ; il est d'abord redimensionné pour l'écran.",
     "uploadImage": "Téléchargez une photo",
     "uploading": "Téléchargement...",
@@ -741,7 +741,7 @@
   "panelTabs": {
     "dashboard": "Tableau de bord",
     "look": "Apparence",
-    "displays": "Affichages",
+    "displays": "Écrans",
     "family": "Famille",
     "security": "Sécurité",
     "system": "Système"
@@ -761,7 +761,7 @@
     "region": "Langue et heure",
     "connections": "Connexions",
     "about": "À propos",
-    "thisdisplay": "Cet affichage",
+    "thisdisplay": "Cet écran",
     "notifications": "Notifications",
     "modes": "Modes"
   },
@@ -1013,7 +1013,7 @@
     "turnedOn": "{{name}} est allumé. Envoyez un test pour vérifier."
   },
   "modes": {
-    "help": "Les modes changent le mur tout au long de la journée sans rien déplacer : commencez sur un onglet, diminuez la luminosité la nuit et choisissez ce que chaque pile montre. Chaque affichage a ses propres modes.",
+    "help": "Les modes changent le mur tout au long de la journée sans rien déplacer : commencez sur un onglet, diminuez la luminosité la nuit et choisissez ce que chaque pile montre. Chaque écran a ses propres modes.",
     "listHeading": "Modes",
     "add": "Ajouter un mode",
     "empty": "Aucun mode pour l'instant. Ajoutez-en un pour commencer.",
@@ -1056,7 +1056,7 @@
     "savedMode": "Enregistré {{name}}.",
     "deleted": "Supprimé {{name}}.",
     "confirmDelete": "Supprimer le mode {{name}} ?",
-    "loadFailed": "Impossible de charger les modes de cet affichage.",
+    "loadFailed": "Impossible de charger les modes de cet écran.",
     "saveFailed": "Impossible d'enregistrer. Essayer à nouveau.",
     "newTitle": "Nouveau mode",
     "editTitle": "Modifier {{name}}",
@@ -1227,7 +1227,7 @@
     "modes": {
       "heading": "Dans chaque mode",
       "help": "Changez ce que fait cette pile lorsqu'un mode est activé. Tout ce que vous ne modifiez pas utilise les propres paramètres de la pile.",
-      "none": "Créez des modes dans Affichages → Modes pour que cette pile change au cours de la journée.",
+      "none": "Créez des modes dans Écrans → Modes pour que cette pile change au cours de la journée.",
       "inThisMode": "Piles dans ce mode",
       "inThisModeHelp": "Ce que fait chaque pile lorsque ce mode est activé. Rien sur le mur ne bouge ; seul ce que la pile montre change.",
       "asUsual": "Aucun changement",
