@@ -119,7 +119,7 @@
     "splitUndoHint": "Pour annuler un partage, transférez la tâche vers le pool de bonus : la totalité du partage revient et toute part déjà cochée reste gagnée."
   },
   "transfer": {
-    "menuItem": "Corvée de transfert",
+    "menuItem": "Transfert de corvée",
     "dialogTitle": "Qui devrait prendre en charge cette corvée ?",
     "alreadyFinished": "Ils ont déjà terminé les tâches d'aujourd'hui et ont gagné la récompense quotidienne.",
     "revokeAndAssign": "Révoquer la récompense actuelle et l'attribuer",
@@ -451,7 +451,7 @@
     "approveFailed": "Je n'ai pas pu le marquer comme étant terminé."
   },
   "history": {
-    "menuItem": "Histoire",
+    "menuItem": "Historique",
     "showWeek": "Afficher les 7 derniers jours",
     "hideWeek": "Masquer les 7 derniers jours",
     "weekAria": "7 derniers jours du {{title}}",
