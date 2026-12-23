@@ -161,7 +161,7 @@
   },
   "quickSpend": {
     "title": "{{pointsIcon}} Utiliser {{points}} — {{name}}",
-    "balanceLabel": "Équilibre:",
+    "balanceLabel": "Solde :",
     "clamCount": "{{count}} {{pointsIcon}}",
     "balanceHint": ". Enregistrez les {{points}} dépensés à l’extérieur du magasin (par exemple, un jouet acheté lors d’une sortie).",
     "whatFor": "Pourquoi? (facultatif)",
