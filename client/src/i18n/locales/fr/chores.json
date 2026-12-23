@@ -88,7 +88,7 @@
     "uncompleteAria": "Annuler \"{{title}}\"",
     "dueOn": "Due {{date}}",
     "overdue": "⚠️ En retard",
-    "redeemClamsFor": "Échangez {{points}} contre {{name}}",
+    "redeemClamsFor": "Utiliser des {{points}} pour {{name}}",
     "followupOf": "↪ après {{title}}"
   },
   "days": {
@@ -110,7 +110,7 @@
     "assignFailed": "Échec de l'attribution d'une corvée bonus",
     "notOffered": "Cette corvée n'est pas proposée à cette personne.",
     "splitTitle": "Diviser \"{{title}}\"",
-    "splitHint": "Choisissez qui partage cette corvée. Chaque personne reçoit sa part des {{points}} — les {{points}} restants vont chacun à la première personne choisie.",
+    "splitHint": "Choisissez qui partage cette corvée. Chaque personne reçoit sa part des {{points}} — le reste va aux premières personnes choisies.",
     "splitNeedTwo": "Choisissez au moins deux personnes pour partager les {{points}}.",
     "splitPreview": "Répartir {{total}} {{pointsIcon}} entre {{count}} personnes.",
     "splitConfirm": "Diviser",
@@ -160,14 +160,14 @@
     "eachShareDiscounted": "{{share}} {{pointsIcon}} pièce ({{discounted}} {{pointsIcon}} à prix réduit)"
   },
   "quickSpend": {
-    "title": "{{pointsIcon}} Utiliser {{points}} — {{name}}",
+    "title": "{{pointsIcon}} Utiliser des {{points}} — {{name}}",
     "balanceLabel": "Solde :",
     "clamCount": "{{count}} {{pointsIcon}}",
-    "balanceHint": ". Enregistrez les {{points}} dépensés à l’extérieur du magasin (par exemple, un jouet acheté lors d’une sortie).",
-    "whatFor": "Pourquoi? (facultatif)",
+    "balanceHint": ". Enregistrez ici une dépense en {{points}} hors boutique (par exemple un jouet acheté en sortie).",
+    "whatFor": "Pour quoi ? (facultatif)",
     "whatForPlaceholder": "Magasin de jouets",
-    "confirm": "Échanger {{points}}",
-    "failed": "Impossible d'utiliser {{points}}."
+    "confirm": "Échanger des {{points}}",
+    "failed": "Impossible d'utiliser les {{points}}."
   },
   "celebration": {
     "redeemedAPrize": "{{name}} a récupéré une récompense !"
@@ -217,7 +217,7 @@
     "visible": "Visible",
     "duplicate": "Double",
     "unknownUser": "Utilisateur #{{id}}",
-    "clamValue": "{{points}} Valeur",
+    "clamValue": "Valeur en {{points}}",
     "deleteChore": "Supprimer la corvée",
     "unassignedBonusChore": "Non attribuée (corvée bonus)",
     "oneTimeTask": "Corvée ponctuelle (pas de récurrence)",
@@ -319,7 +319,7 @@
   },
   "routines": {
     "heading": "Routines",
-    "intro": "Une routine est une liste d'étapes qu'un enfant coche dans le widget Corvées, les jours choisis ou les jours avec un événement de calendrier correspondant. Chaque routine est une corvée, elle compte donc une fois dans la journée. {{points}} sont versés aux jalons de série que vous choisissez.",
+    "intro": "Une routine est une liste d'étapes qu'un enfant coche dans le widget Corvées, les jours choisis ou les jours avec un événement de calendrier correspondant. Chaque routine est une corvée, elle compte donc une fois dans la journée. Des jalons de série que vous choisissez donnent des {{points}}.",
     "newRoutine": "Nouvelle routine",
     "noRoutines": "Pas encore de routines. Choisissez Nouvelle routine pour en créer une.",
     "loadFailed": "Impossible de charger les routines.",
@@ -390,7 +390,7 @@
     "copy": "Copie pour quelqu'un d'autre",
     "copyHelp": "Une copie de {{name}}. Choisissez à qui c'est destiné : leurs tiques et leurs séquences recommencent à zéro.",
     "deleteTitle": "Supprimer la routine",
-    "deleteWarning": "Supprimer une routine supprime également sa corvée. {{points}} déjà gagnés et l'historique d'achèvement reste.",
+    "deleteWarning": "Supprimer une routine supprime aussi sa corvée. Ce qui a déjà été gagné en {{points}} et l'historique d'achèvement sont conservés.",
     "deletePrompt": "Supprimer",
     "stepsHeading": "Mesures",
     "stepsIntro": "Construisez une étape une fois, puis utilisez-la dans n'importe quelle routine.",
@@ -421,7 +421,7 @@
     "selectRoutine": "Sélectionnez {{name}} pour {{person}}",
     "bulkDeleteTitle_one": "Supprimer la routine {{count}}",
     "bulkDeleteTitle_other": "Supprimer {{count}} routines",
-    "bulkDeleteWarning": "Cela supprime les routines sélectionnées et leurs corvées. {{points}} déjà gagnés et l'historique d'achèvement reste. Cela ne peut pas être annulé.",
+    "bulkDeleteWarning": "Cela supprime les routines sélectionnées et leurs corvées. Ce qui a déjà été gagné en {{points}} et l'historique d'achèvement sont conservés. Cela ne peut pas être annulé.",
     "bulkDeletePrompt_one": "Supprimer la routine sélectionnée ?",
     "bulkDeletePrompt_other": "Supprimer les {{count}} routines sélectionnées ?",
     "bulkDeleteSuccess_one": "Routine {{count}} supprimée.",
@@ -722,8 +722,8 @@
     "done_other": "{{count}} programmes enregistrés pour {{chore}}."
   },
   "pointsModal": {
-    "title": "Réglez {{points}} sur {{name}}",
-    "titleNoName": "Réglez {{points}}",
+    "title": "Définir les {{points}} pour {{name}}",
+    "titleNoName": "Définir les {{points}}",
     "hint": "Utilisez le clavier ou touchez pour saisir un nouveau total"
   }
 }
