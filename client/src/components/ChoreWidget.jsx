@@ -1268,7 +1268,10 @@ const ChoreWidget = ({ refreshNonce = 0, hiddenControls = [] }) => {
   };
 
   const getBonusChores = () => {
-    return schedules.filter(schedule => schedule.visible);
+    // The pool is the chores worth points: the server refuses a claim on a
+    // schedule with no points ('Only bonus chores can be claimed from the
+    // pool'), so a non-bonus unassigned chore must not show claim buttons here.
+    return schedules.filter(schedule => schedule.visible && schedule.clam_value > 0);
   };
 
   const getAvailableBonusChores = () => {
