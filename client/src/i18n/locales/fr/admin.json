@@ -193,7 +193,7 @@
       "chores-rewards": "Corvées et récompenses",
       "family-hub": "Centre familial",
       "meals": "Repas",
-      "household": "Ménage",
+      "household": "Foyer",
       "health": "Santé",
       "games": "Jeux",
       "other": "Autre"
@@ -521,21 +521,21 @@
     "futureDefaultOn": "Les contrôles ajoutés ultérieurement seront activés par défaut.",
     "futureDefaultOff": "Les contrôles ajoutés ultérieurement seront désactivés par défaut.",
     "coreGroup": "Commandes intégrées",
-    "inheritingHelp": "Ces commutateurs suivent les valeurs par défaut du ménage. Choisissez Contrôle total ou Affichage mural pour donner à cet affichage un paramètre qui lui est propre.",
+    "inheritingHelp": "Ces commutateurs suivent les valeurs par défaut du foyer. Choisissez Contrôle total ou Affichage mural pour donner à cet affichage un paramètre qui lui est propre.",
     "unreadableHelp": "Nous n'avons pas pu lire les paramètres de cet écran, donc ce qu'il propose est inconnu. Rien n'a été changé pour cela.",
     "unlockedNotice": "Cet écran mémorise le code PIN administrateur, il est donc exempté et offre tous les contrôles. Les paramètres ci-dessous sont enregistrés mais ne sont pas effectifs ici. Utilisez \"{{action}}\" ci-dessus pour les appliquer à nouveau.",
     "saveFailed": "Impossible d'enregistrer cette modification, les affichages ont donc été lus à nouveau.",
     "saving": "Enregistrer les modifications",
     "currentUnknownHelp": "Nous n'avons pas pu lire les paramètres de l'écran que vous utilisez, nous ne pouvons donc pas dire si une modification ici enlèverait des contrôles.",
     "presets": {
-      "householdDefault": "Défaut du ménage",
+      "householdDefault": "Défaut du foyer",
       "fullControl": "Contrôle total",
       "wallDisplay": "Affichage mural",
       "custom": "Coutume",
       "unknown": "Inconnu"
     },
     "status": {
-      "inheriting": "Utilisation des paramètres par défaut du ménage",
+      "inheriting": "Utilisation des paramètres par défaut du foyer",
       "unreadable": "Impossible de lire cet affichage"
     },
     "items": {
@@ -555,7 +555,7 @@
       "body": "« {{device}} » est l'écran que vous utilisez et il suit les valeurs par défaut du foyer, ce changement lui enlèverait donc des contrôles.",
       "keepFull": "Gardez le contrôle total ici",
       "applyHere": "Postulez ici aussi",
-      "failed": "Impossible d'enregistrer cette modification. Les valeurs par défaut du ménage sont donc restées telles quelles. Réessayez ou annulez pour le conserver."
+      "failed": "Impossible d'enregistrer cette modification. Les valeurs par défaut du foyer sont donc restées telles quelles. Réessayez ou annulez pour le conserver."
     },
     "clearExceptions": {
       "title": "Remplacer les paramètres de contrôle individuels ?",
@@ -653,10 +653,10 @@
       "classic": "L'apparence d'origine de HomeGlow."
     },
     "heading": "Apparence",
-    "subtitle": "Le ménage définit l’apparence par défaut. Cet affichage peut remplacer n’importe quelle partie de celui-ci.",
+    "subtitle": "Le foyer définit l’apparence par défaut. Cet affichage peut remplacer n’importe quelle partie de celui-ci.",
     "scopeDevice": "Cet affichage",
-    "scopeHousehold": "Ménage",
-    "useHousehold": "Utiliser le ménage",
+    "scopeHousehold": "Foyer",
+    "useHousehold": "Utiliser le foyer",
     "mode": "Clair / Foncé / Automatique",
     "modes": {
       "light": "Lumière",
@@ -687,8 +687,8 @@
     "resolvedLocation": "Utilisation de {{name}}",
     "locationNotFound": "Emplacement introuvable. Essayez une ville, une ville et un état, une ville et un pays ou un code postal.",
     "saveDevice": "Enregistrer pour cet affichage",
-    "saveHousehold": "Épargner pour le ménage",
-    "makeHouseholdDefault": "Faire de cet affichage l'affichage par défaut du ménage",
+    "saveHousehold": "Enregistrer pour le foyer",
+    "makeHouseholdDefault": "Faire de cet affichage l'affichage par défaut du foyer",
     "saved": "Apparence enregistrée.",
     "madeHouseholdDefault": "L'apparence de cet écran est désormais celle par défaut de la maison.",
     "saveFailed": "Impossible d'enregistrer les paramètres d'apparence.",

@@ -51,7 +51,7 @@
   "language": {
     "label": "Langue",
     "helper": "S’applique uniquement à cet affichage. Les autres appareils conservent leur propre langue.",
-    "householdDefault": "Défaut du ménage",
+    "householdDefault": "Défaut du foyer",
     "householdDefaultHelper": "Les nouveaux affichages démarrent dans cette langue jusqu'à ce qu'ils choisissent la leur."
   },
   "layout": {
