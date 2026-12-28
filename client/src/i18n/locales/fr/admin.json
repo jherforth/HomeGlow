@@ -1138,11 +1138,11 @@
       "homeChip": "Seulement à la maison : {{names}}"
     },
     "takeovers": {
-      "heading": "Rachats",
-      "add": "Ajouter une reprise",
+      "heading": "Prises de contrôle",
+      "add": "Ajouter une prise de contrôle",
       "help": "Un widget peut s'emparer d'une partie du mur lorsque quelque chose a besoin de vous, comme la carte Grill lorsque le grill est allumé, puis rendre l'écran. Deux peuvent partager l’écran, un par moitié ; si tous deux veulent la même moitié, le moins important prend l'autre.",
-      "needsHa": "Les reprises commencent à partir de Home Assistant. Connectez-le d'abord.",
-      "empty": "Rien ne prend encore le dessus.",
+      "needsHa": "Les prises de contrôle partent de Home Assistant. Connectez-le d'abord.",
+      "empty": "Rien ne prend encore le relais.",
       "whenIs": "Lorsque {{name}} est {{state}}",
       "whenIsNot": "Lorsque {{name}} n'est pas {{state}}",
       "levels": {
@@ -1167,7 +1167,7 @@
       "minutes_one": "{{count}} minute",
       "minutes_other": "{{count}} minutes",
       "enabled": "{{name}} peut prendre le relais",
-      "newTitle": "Nouveau rachat",
+      "newTitle": "Nouvelle prise de contrôle",
       "editTitle": "Modifier la prise de contrôle",
       "widget": "Widget",
       "when": "Montre-le quand",
@@ -1183,10 +1183,10 @@
       "howLong": "Combien de temps",
       "pluginNote": "Ce plugin peut passer au niveau Urgent (nourriture à la cible, par exemple) ou se fermer lorsqu'il a terminé, s'il sait comment le faire.",
       "saved": "Enregistrement de la prise de contrôle {{name}}.",
-      "deleted": "Supprimé la prise de contrôle.",
+      "deleted": "Prise de contrôle supprimée.",
       "confirmDelete": "Arrêter {{name}} de prendre le relais ?",
       "delete": "Supprimer",
-      "save": "Enregistrer la reprise"
+      "save": "Enregistrer la prise de contrôle"
     }
   },
   "stacks": {
