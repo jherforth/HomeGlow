@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Box, Typography, Button, Alert, CircularProgress, List, ListItem, ListItemText, Paper, Switch, TextField, Stack,
   Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions,
@@ -16,6 +17,7 @@ import { useAdminPinPrompt } from '../hooks/useAdminPinPrompt.js';
 // BackupRestoreSection; this part reads it as `restore` and says when it
 // staged one (`onRestoreChanged`).
 export default function GoogleDriveBackupSection({ restore = {}, onRestoreChanged }) {
+  const { t } = useTranslation(['admin']);
   const [loading, setLoading] = useState(false);
   const [backups, setBackups] = useState([]);
   const [message, setMessage] = useState(null);
@@ -148,8 +150,8 @@ export default function GoogleDriveBackupSection({ restore = {}, onRestoreChange
       <Stack spacing={2} sx={{ mb: 3, p: 2, bgcolor: 'var(--hg-white-10)', borderRadius: 1.5 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <Box>
-            <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>Automated Nightly Backups</Typography>
-            <Typography variant="caption" color="text.secondary">Automatically creates a backup snapshot every day</Typography>
+            <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>{t('admin:backup.driveAutoHeading')}</Typography>
+            <Typography variant="caption" color="text.secondary">{t('admin:backup.driveAutoHelp')}</Typography>
           </Box>
           <Switch
             checked={autoEnabled}
@@ -165,7 +167,7 @@ export default function GoogleDriveBackupSection({ restore = {}, onRestoreChange
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
             <Schedule sx={{ opacity: 0.7 }} fontSize="small" />
             <TextField
-              label="Scheduled Backup Time"
+              label={t('admin:backup.driveScheduledTime')}
               type="time"
               size="small"
               value={backupTime}
@@ -190,11 +192,11 @@ export default function GoogleDriveBackupSection({ restore = {}, onRestoreChange
         </Button>
       </Box>
 
-      <Typography variant="subtitle2" gutterBottom sx={{ fontWeight: 600 }}>Available Cloud Backups</Typography>
+      <Typography variant="subtitle2" gutterBottom sx={{ fontWeight: 600 }}>{t('admin:backup.driveAvailableHeading')}</Typography>
       {loading && backups.length === 0 ? (
         <CircularProgress size={20} />
       ) : backups.length === 0 ? (
-        <Typography variant="body2" color="text.secondary">No backups found in Google Drive.</Typography>
+        <Typography variant="body2" color="text.secondary">{t('admin:backup.driveNoBackups')}</Typography>
       ) : (
         <List dense component={Paper} variant="outlined">
           {backups.map((file) => (
@@ -229,7 +231,7 @@ export default function GoogleDriveBackupSection({ restore = {}, onRestoreChange
       </Typography>
 
       <Dialog open={Boolean(confirmFile)} onClose={() => setConfirmFile(null)}>
-        <DialogTitle>Restore this backup?</DialogTitle>
+        <DialogTitle>{t('admin:backup.driveRestoreConfirm')}</DialogTitle>
         <DialogContent>
           <DialogContentText>
             HomeGlow will be restored to <strong>{confirmFile?.name}</strong>{' '}
@@ -249,7 +251,7 @@ export default function GoogleDriveBackupSection({ restore = {}, onRestoreChange
           </DialogContentText>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setConfirmFile(null)}>Keep Current Data</Button>
+          <Button onClick={() => setConfirmFile(null)}>{t('admin:backup.driveKeepCurrent')}</Button>
           <Button color="warning" variant="contained" onClick={handleConfirmRestore} autoFocus>
             Stage Restore
           </Button>

@@ -2204,7 +2204,7 @@ const AdminPanel = ({ setWidgetSettings, onPluginsChanged, onTabsChanged, onRequ
                         )}
                       />
                       <AdminRow
-                        label="Auto-Refresh Interval"
+                        label={t('admin:widgets.autoRefresh')}
                         fill
                         control={(
                           <FormControl size="small" sx={{ minWidth: 200 }}>
@@ -2223,8 +2223,8 @@ const AdminPanel = ({ setWidgetSettings, onPluginsChanged, onTabsChanged, onRequ
                       <AdminRow
                         label={t('admin:widgets.showOnTabs')}
                         hint={hasRequiredTabsError
-                          ? <Box component="span" sx={{ color: 'error.main' }}>Required: select at least one tab when this widget is enabled.</Box>
-                          : (inStack ? t('admin:stacks.alsoInStack') : 'Select which tabs this widget should appear on.')}
+                          ? <Box component="span" sx={{ color: 'error.main' }}>{t('admin:widgets.tabsRequired')}</Box>
+                          : (inStack ? t('admin:stacks.alsoInStack') : t('admin:widgets.tabsHint'))}
                         wide
                         control={(
                           <Box sx={{ width: '100%' }} data-tab-picker={widget}>
@@ -2673,7 +2673,7 @@ const AdminPanel = ({ setWidgetSettings, onPluginsChanged, onTabsChanged, onRequ
                             )}
                           />
                           <AdminRow
-                            label="Auto-Refresh Interval"
+                            label={t('admin:widgets.autoRefresh')}
                             fill
                             control={(
                               <FormControl size="small" sx={{ minWidth: 200 }}>
@@ -2757,8 +2757,8 @@ const AdminPanel = ({ setWidgetSettings, onPluginsChanged, onTabsChanged, onRequ
                           <AdminRow
                             label={t('admin:widgets.showOnTabs')}
                             hint={hasRequiredTabsError
-                              ? <Box component="span" sx={{ color: 'error.main' }}>Required: select at least one tab when this plugin is enabled.</Box>
-                              : (inStack ? t('admin:stacks.alsoInStack') : 'Select which tabs this plugin should appear on.')}
+                              ? <Box component="span" sx={{ color: 'error.main' }}>{t('admin:plugins.tabsRequired')}</Box>
+                              : (inStack ? t('admin:stacks.alsoInStack') : t('admin:plugins.tabsHint'))}
                             wide
                             control={(
                               <Box sx={{ width: '100%' }} data-tab-picker={pluginWidgetName}>
@@ -3166,7 +3166,7 @@ const AdminPanel = ({ setWidgetSettings, onPluginsChanged, onTabsChanged, onRequ
                     )}
                   />
                   <ScreensaverIntervalSlider
-                    label="Inactivity Timeout"
+                    label={t('admin:widgets.inactivityTimeout')}
                     unit="minute"
                     value={screensaverSettings.timeout}
                     onChange={(value) => setScreensaverSettings(prev => ({ ...prev, timeout: value }))}
@@ -3686,7 +3686,7 @@ const AdminPanel = ({ setWidgetSettings, onPluginsChanged, onTabsChanged, onRequ
                       min={0}
                       max={100}
                       valueLabelDisplay="auto"
-                      aria-label="Volume"
+                      aria-label={t('admin:widgets.volume')}
                       sx={{ width: { xs: 'auto', sm: 220 }, flex: { xs: 1, sm: 'none' }, mx: 1 }}
                     />
                   )}
@@ -3862,8 +3862,8 @@ const AdminPanel = ({ setWidgetSettings, onPluginsChanged, onTabsChanged, onRequ
                 )}
                 control={(
                   <>
-                    <Tooltip title={prize.repeatable ? 'Add to store (stays on the shelf after each redemption)' : 'Add to store (one-time redeemable offer)'}>
-                      <IconButton onClick={() => addPrizeToStore(prize.id)} color="primary" size="small" aria-label="Add to store">
+                    <Tooltip title={prize.repeatable ? t('admin:prizes.addToStoreRepeatable') : t('admin:prizes.addToStoreOneTime')}>
+                      <IconButton onClick={() => addPrizeToStore(prize.id)} color="primary" size="small" aria-label={t('admin:prizes.addToStore')}>
                         <Add fontSize="small" />
                       </IconButton>
                     </Tooltip>

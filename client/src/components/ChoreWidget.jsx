@@ -2282,7 +2282,7 @@ const ChoreWidget = ({ refreshNonce = 0, hiddenControls = [] }) => {
           maxWidth="xs"
           fullWidth
         >
-          <DialogTitle>Transfer "{transferDialog.schedule?.title}"</DialogTitle>
+          <DialogTitle>{t('chores:transfer.title', { title: transferDialog.schedule?.title })}</DialogTitle>
           <DialogContent>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
               {t('chores:transfer.dialogTitle')}
@@ -2448,7 +2448,7 @@ const ChoreWidget = ({ refreshNonce = 0, hiddenControls = [] }) => {
           maxWidth="xs"
           fullWidth
         >
-          <DialogTitle>Snooze "{snoozeDialog.schedule?.title}"</DialogTitle>
+          <DialogTitle>{t('chores:snooze.title', { title: snoozeDialog.schedule?.title })}</DialogTitle>
           <DialogContent>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
               {t('chores:snooze.explanation')}

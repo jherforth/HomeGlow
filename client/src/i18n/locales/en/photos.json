@@ -6,7 +6,8 @@
     "reload": "Reload photos",
     "openSettings": "Photo settings",
     "noPhotos": "No photos available. Add a photo source in settings.",
-    "photoAlt": "Photo"
+    "photoAlt": "Photo",
+    "none": "None"
   },
   "settings": {
     "sources": "Photo Sources",

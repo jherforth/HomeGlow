@@ -1,0 +1,66 @@
+{
+  "widget": {
+    "title": "Météo",
+    "noData": "Aucune donnée météo disponible",
+    "openSettings": "Ouvrir les paramètres",
+    "openSettingsAria": "Ouvrir les paramètres du widget météo",
+    "airQuality": "Qualité de l'air",
+    "serviceError": "Erreur du service météo : {{status}} {{statusText}}",
+    "loadingData": "Chargement des données météo...",
+    "loadingSettings": "Chargement des paramètres météo...",
+    "forecastHeading": "Prévisions sur 3 jours",
+    "feelsLike": "On dirait {{value}}",
+    "humidity": "Humidité : {{value}}%",
+    "wind": "Vent : {{value}}"
+  },
+  "units": {
+    "milesPerHour": "mph",
+    "metersPerSecond": "m/s"
+  },
+  "conditions": {
+    "clear-night": "nuit claire",
+    "cloudy": "nuageux",
+    "exceptional": "exceptionnel",
+    "fog": "brouillard",
+    "hail": "grêle",
+    "lightning": "orage",
+    "lightning-rainy": "orage avec pluie",
+    "partlycloudy": "partiellement nuageux",
+    "pouring": "forte pluie",
+    "rainy": "pluie",
+    "snowy": "neige",
+    "snowy-rainy": "neige fondue",
+    "sunny": "ensoleillé",
+    "windy": "venteux",
+    "windy-variant": "venteux"
+  },
+  "airQuality": {
+    "good": "Bien",
+    "fair": "Équitable",
+    "moderate": "Modéré",
+    "poor": "Pauvre",
+    "veryPoor": "Très pauvre",
+    "unknown": "Inconnu"
+  },
+  "settings": {
+    "title": "Paramètres du widget météo",
+    "scopeNote": "Ces paramètres s'appliquent uniquement à l'instance de widget météo de cet onglet.",
+    "location": "Emplacement",
+    "locationHelp": "Exemples : Sydney, AU ou 14818, US",
+    "temperatureUnit": "Unité de température",
+    "fahrenheit": "Fahrenheit (°F)",
+    "celsius": "Celsius (°C)",
+    "layoutMode": "Mode Mise en page",
+    "layoutAuto": "Auto (en fonction de la taille du widget)",
+    "layoutCompact": "Compact",
+    "layoutMedium": "Moyen",
+    "layoutFull": "Complet"
+  },
+  "errors": {
+    "enterLocation": "Veuillez entrer un emplacement.",
+    "invalidLocation": "Emplacement invalide. Essayez un code de ville et de pays comme « Sydney,AU » ou un code postal comme « 14818,US ».",
+    "badCredentials": "Le fournisseur météo a rejeté les informations d'identification enregistrées. Vérifiez-les dans Panneau d'administration → Système → Connexions.",
+    "providerUnreachable": "Impossible de joindre le fournisseur météo. Vérifiez qu'il est en cours d'exécution et accessible depuis HomeGlow.",
+    "fetchFailed": "Échec de la récupération des données météorologiques. Veuillez réessayer plus tard."
+  }
+}

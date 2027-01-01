@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Box, IconButton, Tooltip, Typography, ClickAwayListener } from '@mui/material';
 import { Close, Add } from '@mui/icons-material';
 import useIsMobile from '../hooks/useIsMobile.js';
@@ -271,6 +272,7 @@ const TabBar = ({
   pendingTab = null,
   dragging = false,
 }) => {
+  const { t } = useTranslation(['common']);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuAnchorRef = useRef(null);
   const isMobile = useIsMobile();
@@ -283,7 +285,7 @@ const TabBar = ({
   const defaultHomeTab = {
     id: 1,
     number: 1,
-    label: 'Home',
+    label: t('common:dock.home'),
     icon: 'home',
     show_label: 0,
     index: 0,
@@ -297,19 +299,19 @@ const TabBar = ({
   };
 
   const getThemeLabel = () => {
-    if (themeMode === 'auto') return 'Auto Mode';
-    return theme === 'dark' ? 'Dark Mode' : 'Light Mode';
+    if (themeMode === 'auto') return t('common:dock.autoMode');
+    return theme === 'dark' ? t('common:dock.darkMode') : t('common:dock.lightMode');
   };
 
   const menuItems = [
-    { id: 'refresh', icon: 'refresh', label: 'Refresh', action: onRefresh },
-    { id: 'settings', icon: 'settings', label: 'Settings', action: onOpenSettings },
+    { id: 'refresh', icon: 'refresh', label: t('common:actions.refresh'), action: onRefresh },
+    { id: 'settings', icon: 'settings', label: t('common:dock.settings'), action: onOpenSettings },
     // On mobile there is no grid to rearrange (issue #118), so no Move/Resize.
     // While the layout is unlocked the Save Layout button ends it, not the
     // dock (issue #333), so the dock offers it only while locked.
     ...(isMobile || !widgetsLocked
       ? []
-      : [{ id: 'lock', icon: 'move', label: 'Move/Resize', action: onToggleLock }]),
+      : [{ id: 'lock', icon: 'move', label: t('common:dock.moveResize'), action: onToggleLock }]),
     { id: 'theme', icon: getThemeIconName(), label: getThemeLabel(), action: onToggleTheme },
   ];
 
@@ -599,7 +601,7 @@ const TabBar = ({
         {/* Add Tab Button (only in edit mode), spaced like the tabs. */}
         {!widgetsLocked && (
           <>
-            <Tooltip title="Add new tab" placement="top">
+            <Tooltip title={t('common:dock.addTab')} placement="top">
               <Box
                 data-dock-add="true"
                 onClick={onAddTab}

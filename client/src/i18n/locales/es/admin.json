@@ -162,7 +162,12 @@
     "uploadHtml": "Subir un widget HTML",
     "githubRepo": "Repositorio de complementos de GitHub",
     "refreshAvailable": "ACTUALIZAR LOS PLUGINS DISPONIBLES",
-    "install": "Instalar"
+    "install": "Instalar",
+    "autoRefresh": "Intervalo de actualización automática",
+    "inactivityTimeout": "Tiempo de espera de inactividad",
+    "volume": "Volumen",
+    "tabsRequired": "Obligatorio: seleccione al menos una pestaña cuando este widget esté habilitado.",
+    "tabsHint": "Seleccione en qué pestañas debería aparecer este widget."
   },
   "plugins": {
     "settings": "Ajustes de plugins",
@@ -212,7 +217,9 @@
       "pinTitle": "Introduce el PIN de administración para cambiar lo que puede usar este plugin",
       "wrongPin": "PIN incorrecto. No se han cambiado los permisos del plugin.",
       "failed": "No se pudieron guardar los permisos del plugin."
-    }
+    },
+    "tabsRequired": "Obligatorio: seleccione al menos una pestaña cuando este complemento esté habilitado.",
+    "tabsHint": "Seleccione en qué pestañas debería aparecer este complemento."
   },
   "devices": {
     "manageHelp": "Gestiona los dispositivos y copia pestañas y ajustes de widgets entre ellos. Al copiar se sobrescriben las pestañas y widgets del dispositivo actual.",
@@ -335,7 +342,8 @@
         "chores": "Tareas",
         "photos": "Fotos"
       }
-    }
+    },
+    "vacationAria": "Salvapantallas de vacaciones"
   },
   "thisDisplay": {
     "heading": "Esta pantalla",
@@ -483,10 +491,11 @@
     "resume": "Reanudar",
     "pausedShort": "⏸ En pausa",
     "pausedHidden": "⏸ En pausa, oculto en la tienda",
-    "addToStore": "Añadir a la tienda (oferta de un solo canje)",
-    "addToStoreRepeatable": "Añadir a la tienda (se queda tras cada canje)",
+    "addToStore": "Añadir a la tienda",
+    "addToStoreRepeatable": "Agregar a la tienda (permanece en el estante después de cada canje)",
     "removeFromStore": "Quitar de la tienda",
-    "declineAndRemove": "Rechazar la petición y quitarlo de la tienda"
+    "declineAndRemove": "Rechazar la petición y quitarlo de la tienda",
+    "addToStoreOneTime": "Agregar a la tienda (oferta canjeable por única vez)"
   },
   "security": {
     "heading": "Ajustes de seguridad",
@@ -614,7 +623,9 @@
     "updateAvailable": "HomeGlow {{latest}} está disponible. Estás usando {{current}}.",
     "releaseNotes": "Notas de la versión",
     "upToDate": "Tienes la última versión ({{current}}).",
-    "testBuild": "Esta es una versión de prueba. La última versión publicada es {{latest}}."
+    "testBuild": "Esta es una versión de prueba. La última versión publicada es {{latest}}.",
+    "unknown": "Desconocido",
+    "noTags": "No se encontraron etiquetas para esta confirmación."
   },
   "timezone": {
     "heading": "Zona horaria",
@@ -933,7 +944,14 @@
     "cancelled": "Se canceló la restauración preparada. No cambió nada.",
     "actionFailed": "No funcionó.",
     "driveHeading": "Google Drive",
-    "driveNotConnected": "Conecta una cuenta de Google arriba para hacer también una copia en Google Drive cada noche y restaurar esas copias aquí."
+    "driveNotConnected": "Conecta una cuenta de Google arriba para hacer también una copia en Google Drive cada noche y restaurar esas copias aquí.",
+    "driveAutoHeading": "Copias de seguridad nocturnas automatizadas",
+    "driveAutoHelp": "Crea automáticamente una instantánea de respaldo todos los días",
+    "driveAvailableHeading": "Copias de seguridad en la nube disponibles",
+    "driveKeepCurrent": "Mantener datos actualizados",
+    "driveScheduledTime": "Hora de copia de seguridad programada",
+    "driveNoBackups": "No se encontraron copias de seguridad en Google Drive.",
+    "driveRestoreConfirm": "¿Restaurar esta copia de seguridad?"
   },
   "notify": {
     "heading": "Notificaciones",
@@ -1248,5 +1266,20 @@
     "seconds_other": "{{count}} segundos",
     "whenIsNot": "Cuando {{name}} no está {{state}}",
     "whenIs": "Cuando {{name}} está {{state}}"
+  },
+  "googleAccount": {
+    "heading": "Cuenta de Google",
+    "clientId": "ID de cliente",
+    "clientSecret": "Secreto del cliente",
+    "redirectUri": "URI de redireccionamiento",
+    "copyRedirect": "Copiar URI de redireccionamiento",
+    "connected": "Conectado",
+    "loading": "Cargando conexión de Google...",
+    "encryptionHelp": "La clave de cifrado del servidor no está disponible o no es válida. Verifique los registros del servidor, luego configure una ENCRYPTION_KEY válida en su .env o elimine el archivo en server/data/.encryption-key y reinicie el servidor para regenerar uno automáticamente."
+  },
+  "sound": {
+    "preview": "Vista previa de sonido",
+    "upload": "Sube un sonido",
+    "delete": "eliminar este sonido"
   }
 }

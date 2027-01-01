@@ -27,6 +27,7 @@ export const NAMESPACES = ['common', 'chores', 'admin', 'weather', 'photos', 'ca
 export const SUPPORTED_LANGUAGES = [
   { code: 'en', label: 'English', endonym: 'English' },
   { code: 'es', label: 'Spanish', endonym: 'Español' },
+  { code: 'fr', label: 'French', endonym: 'Français' },
 ];
 
 // Vite resolves these at build time: `en` inlined, the rest split into chunks
