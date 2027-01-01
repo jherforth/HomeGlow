@@ -42,7 +42,7 @@ import { useTranslation } from 'react-i18next';
 import { API_BASE_URL } from '../utils/apiConfig.js';
 import { adminHeadingRowSx, adminHeadingTextSx } from './AdminRows.jsx';
 import useIsMobile from '../hooks/useIsMobile.js';
-import { getTodayDateString } from '../utils/choreHelpers.js';
+import { bonusRuleError, canBeBonusChore, getTodayDateString } from '../utils/choreHelpers.js';
 import { rhythmAnchor, rhythmOffset } from '../utils/choreDays.js';
 import { getServerTimezoneSync } from '../utils/timezone.js';
 import { parseVacationModeSetting } from '../utils/interfaceSettings.js';
@@ -161,7 +161,7 @@ export default function ChoreScheduleBoard({
       await work();
       if (successText) showMessage('success', successText);
     } catch (err) {
-      showMessage('error', err.response?.data?.error || t('common:errors.saveFailed'));
+      showMessage('error', bonusRuleError(err, t) || err.response?.data?.error || t('common:errors.saveFailed'));
     } finally {
       await onChanged();
       setBusy(false);
@@ -282,15 +282,16 @@ export default function ChoreScheduleBoard({
     setAddModeState(mode);
     storeAddMode(mode);
   };
-  // A chore made with "New chore" while the dialog is open comes back ticked.
+  // A chore made with "New chore" while the dialog is open comes back ticked,
+  // unless it can't go here (a bonus chore must be worth points).
   const knownChoreIds = useRef(new Set(chores.map((c) => c.id)));
   useEffect(() => {
-    const fresh = chores.filter((c) => !knownChoreIds.current.has(c.id)).map((c) => c.id);
+    const fresh = chores.filter((c) => !knownChoreIds.current.has(c.id) && (tab !== BONUS || canBeBonusChore(c))).map((c) => c.id);
     knownChoreIds.current = new Set(chores.map((c) => c.id));
     if (fresh.length) {
       setAddDialog((d) => (d && d.step === 'chores' ? { ...d, picked: new Set([...d.picked, ...fresh]) } : d));
     }
-  }, [chores]);
+  }, [chores, tab]);
 
   // The timing being added to, with a one-time chore's date as picked.
   const addTiming = addDialog?.timing?.kind === 'once' ? onceTiming(addDialog.date || null) : addDialog?.timing;
@@ -829,8 +830,11 @@ export default function ChoreScheduleBoard({
             const here = mine?.some((m) => m.timing.key === addTiming.key);
             const elsewhere = !here && mine ? mine[0].timing : null;
             const checked = here || addDialog.picked.has(c.id);
+            // Already in the pool from before the rule: it can still be moved.
+            const needsPoints = tab === BONUS && !mine && !canBeBonusChore(c);
             let note = null;
-            if (here) note = t('chores:board.alreadyHere');
+            if (needsPoints) note = t('chores:schedules.bonusNeedsPoints');
+            else if (here) note = t('chores:board.alreadyHere');
             else if (elsewhere) note = addDialog.picked.has(c.id)
               ? t('chores:board.willMove', { timing: timingLabel(elsewhere) })
               : t('chores:board.inOther', { timing: timingLabel(elsewhere) });
@@ -838,7 +842,7 @@ export default function ChoreScheduleBoard({
               <Box key={c.id} sx={{ borderTop: i ? 1 : 0, borderColor: 'divider' }}>
                 <FormControlLabel
                   sx={{ m: 0, px: 1, py: 0.25, width: '100%' }}
-                  control={<Checkbox checked={checked} disabled={here} onChange={() => toggle(c.id)} />}
+                  control={<Checkbox checked={checked} disabled={here || needsPoints} onChange={() => toggle(c.id)} />}
                   label={(
                     <ListItemText
                       primary={`${c.icon ? `${c.icon} ` : ''}${c.title}${c.clam_value > 0 ? `  ${t('common:points.gain', { amount: c.clam_value })}` : ''}`}

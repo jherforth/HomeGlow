@@ -552,7 +552,7 @@ describe('getTransferTargets', () => {
   const BONUS = 'Unassigned (Bonus chore)';
 
   it('offers every other real user plus the bonus pool for an assigned chore', () => {
-    const targets = getTransferTargets(users, 1, BONUS);
+    const targets = getTransferTargets(users, 1, BONUS, { clam_value: 2 });
     expect(targets.map((t) => t.id)).toEqual([2, 3, 0]);
     expect(targets[2]).toEqual({ id: 0, username: BONUS, isBonus: true });
     expect(targets.slice(0, 2).every((t) => !t.isBonus)).toBe(true);
@@ -564,7 +564,7 @@ describe('getTransferTargets', () => {
   });
 
   it('still offers the bonus pool when the assignee is the only real user', () => {
-    expect(getTransferTargets([users[0]], 1, BONUS)).toEqual([{ id: 0, username: BONUS, isBonus: true }]);
+    expect(getTransferTargets([users[0]], 1, BONUS, { clam_value: 2 })).toEqual([{ id: 0, username: BONUS, isBonus: true }]);
   });
 
   it('leaves out people a bonus chore is not offered to, but keeps the pool', () => {
@@ -572,11 +572,16 @@ describe('getTransferTargets', () => {
     expect(getTransferTargets(users, 1, BONUS, schedule).map((t) => t.id)).toEqual([3, 0]);
     expect(getTransferTargets(users, null, BONUS, schedule).map((t) => t.id)).toEqual([1, 3]);
     expect(getTransferTargets(users, 1, BONUS, { clam_value: 2, claim_user_ids: [] }).map((t) => t.id)).toEqual([0]);
-    expect(getTransferTargets(users, 1, BONUS, { clam_value: 0, claim_user_ids: [1] }).map((t) => t.id)).toEqual([2, 3, 0]);
+    expect(getTransferTargets(users, 1, BONUS, { clam_value: 0, claim_user_ids: [1] }).map((t) => t.id)).toEqual([2, 3]);
+  });
+
+  it('keeps a chore worth nothing out of the pool', () => {
+    expect(getTransferTargets(users, 1, BONUS, { clam_value: 0 }).map((t) => t.id)).toEqual([2, 3]);
+    expect(getTransferTargets([users[0]], 1, BONUS, { clam_value: 0 })).toEqual([]);
   });
 
   it('never lists id 0 as a real user, even if the users list contains it', () => {
-    const targets = getTransferTargets([{ id: 0, username: 'Bonus' }, ...users], 2, BONUS);
+    const targets = getTransferTargets([{ id: 0, username: 'Bonus' }, ...users], 2, BONUS, { clam_value: 2 });
     expect(targets.filter((t) => t.id === 0)).toEqual([{ id: 0, username: BONUS, isBonus: true }]);
   });
 });

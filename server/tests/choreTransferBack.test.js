@@ -9,6 +9,7 @@ const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
+const Database = require('better-sqlite3');
 const { freePort } = require('./freePort');
 
 const serverDir = path.resolve(__dirname, '..');
@@ -107,4 +108,56 @@ test('transferring back to bonus clears a carried transfer bonus', async () => {
   const back = await scheduleById(id);
   assert.equal(back.user_id, null);
   assert.equal(back.transfer_bonus_clams, 0);
+});
+
+test('the bonus pool only takes chores worth at least 1 clam', async () => {
+  const kid = (await post('/api/users', { username: 'Ana', email: 'ana@example.com' })).body.id;
+  const free = (await post('/api/chores', { title: 'Make bed', clam_value: 0 })).body.id;
+  const paid = (await post('/api/chores', { title: 'Mow lawn', clam_value: 2 })).body.id;
+  const refused = (res) => {
+    assert.equal(res.status, 400, JSON.stringify(res.body));
+    assert.equal(res.body.code, 'BONUS_NEEDS_POINTS');
+  };
+
+  refused(await post('/api/chore-schedules', { chore_id: free, user_id: null, crontab: '0 0 * * *' }));
+  refused(await post('/api/chore-schedules/bulk', { chore_id: free, user_ids: [kid, null], crontab: '0 0 * * *' }));
+
+  const mine = (await post('/api/chore-schedules', { chore_id: free, user_id: kid, crontab: '0 0 * * *' })).body.id;
+  refused(await patch(`/api/chore-schedules/${mine}`, { user_id: 0 }));
+  refused(await patch(`/api/chore-schedules/${mine}`, { user_id: null }));
+  assert.equal((await scheduleById(mine)).user_id, kid);
+
+  // Another chore swapped onto a schedule in the pool is held to it too.
+  const pool = (await post('/api/chore-schedules', { chore_id: paid, user_id: null, crontab: '0 0 * * *' })).body.id;
+  refused(await patch(`/api/chore-schedules/${pool}`, { chore_id: free }));
+  // Moving to the pool while swapping to a chore worth points is fine.
+  assert.equal((await patch(`/api/chore-schedules/${mine}`, { chore_id: paid, user_id: null })).status, 200);
+});
+
+test('a chore in the pool keeps a value; out of it, it can lose it', async () => {
+  const kid = (await post('/api/users', { username: 'Ben', email: 'ben@example.com' })).body.id;
+  const chore = (await post('/api/chores', { title: 'Wash car', clam_value: 2 })).body.id;
+  const id = (await post('/api/chore-schedules', { chore_id: chore, user_id: null, crontab: '0 0 * * *' })).body.id;
+
+  const res = await patch(`/api/chores/${chore}`, { title: 'Wash car', clam_value: 0 });
+  assert.equal(res.status, 409, JSON.stringify(res.body));
+  assert.equal(res.body.code, 'BONUS_IN_POOL');
+  assert.equal((await patch(`/api/chores/${chore}`, { title: 'Wash the car', clam_value: 1 })).status, 200);
+
+  assert.equal((await patch(`/api/chore-schedules/${id}`, { user_id: kid })).status, 200);
+  assert.equal((await patch(`/api/chores/${chore}`, { title: 'Wash the car', clam_value: 0 })).status, 200);
+});
+
+test('a worthless chore already in the pool from before the rule can still be edited', async () => {
+  const chore = (await post('/api/chores', { title: 'Old bonus', clam_value: 2 })).body.id;
+  const id = (await post('/api/chore-schedules', { chore_id: chore, user_id: null, crontab: '0 0 * * *' })).body.id;
+  const db = new Database(testDbPath);
+  db.prepare('UPDATE chores SET clam_value = 0 WHERE id = ?').run(chore);
+  db.close();
+
+  // The schedule dialog sends chore_id and user_id with every save.
+  assert.equal((await patch(`/api/chore-schedules/${id}`, { chore_id: chore, user_id: null, crontab: '0 0 * * 1' })).status, 200);
+  assert.equal((await patch(`/api/chore-schedules/${id}`, { visible: 0 })).status, 200);
+  assert.equal((await patch(`/api/chores/${chore}`, { title: 'Old bonus chore', clam_value: 0 })).status, 200);
+  assert.equal((await patch(`/api/chores/${chore}`, { title: 'Old bonus chore', clam_value: 1 })).status, 200);
 });

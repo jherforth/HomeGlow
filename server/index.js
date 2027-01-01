@@ -3552,6 +3552,15 @@ fastify.put('/api/chores/:id/followups', async (request, reply) => {
 const claimUserExists = (id) => !!db.prepare('SELECT 1 FROM users WHERE id = ?').get(id);
 const normalizeClaimUserIdsField = (raw) => choreClaimers.normalizeClaimUserIds(raw, claimUserExists);
 
+// A bonus chore is worth something extra, so the pool (a schedule with no
+// user_id) only takes chores worth at least 1 clam: nobody could claim one
+// worth none. Schedules that were there before this rule can still be edited.
+const choreHasClams = (choreId) => (db.prepare('SELECT clam_value FROM chores WHERE id = ?').get(choreId)?.clam_value || 0) > 0;
+const refuseBonusWithoutClams = (reply) => reply.status(400).send({
+  error: 'A bonus chore must be worth at least 1 point. Give the chore a value first.',
+  code: 'BONUS_NEEDS_POINTS',
+});
+
 fastify.post('/api/chores', async (request, reply) => {
   const { clam_value, icon } = request.body;
   const title = trimmed(request.body.title);
@@ -3600,6 +3609,15 @@ fastify.patch('/api/chores/:id', async (request, reply) => {
       if (claimers.error) {
         return reply.status(400).send({ error: claimers.error });
       }
+    }
+    // Taking away the value of a chore that is in the pool would strand it
+    // there, unclaimable.
+    if (!(Number(clam_value) > 0) && choreHasClams(id)
+      && db.prepare('SELECT 1 FROM chore_schedules WHERE chore_id = ? AND COALESCE(user_id, 0) = 0').get(id)) {
+      return reply.status(409).send({
+        error: 'This chore is in the bonus pool, so it must be worth at least 1 point. Assign or remove its unassigned schedule first.',
+        code: 'BONUS_IN_POOL',
+      });
     }
     const stmt = db.prepare(`UPDATE chores SET title = ?, description = ?, clam_value = ?, icon = ?${claimers ? ', claim_user_ids = ?' : ''} WHERE id = ?`);
     const info = stmt.run(title, description, clam_value, normalizeChoreIcon(icon), ...(claimers ? [claimers.value] : []), id);
@@ -3855,6 +3873,7 @@ fastify.post('/api/chore-schedules', async (request, reply) => {
     if (targets.error) {
       return reply.status(400).send({ error: targets.error });
     }
+    if (targets.userIds.includes(null) && !choreHasClams(chore_id)) return refuseBonusWithoutClams(reply);
 
     const stmt = db.prepare('INSERT INTO chore_schedules (chore_id, user_id, crontab, duration, visible, interval, parent_schedule_id, due_time, sound, sound_enabled, reminder_interval_minutes, due_date, transferable, can_snooze, snoozed_until, expire_minutes, week_interval, week_anchor) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
     // One row per person, all or none: a batch never leaves half the
@@ -3897,6 +3916,7 @@ fastify.post('/api/chore-schedules/bulk', async (request, reply) => {
     }
     const owner = routineOwning(chore_id);
     if (owner) return refuseRoutineEdit(reply, owner);
+    if (user_ids.some((userId) => !userId) && !choreHasClams(chore_id)) return refuseBonusWithoutClams(reply);
 
     const dateFields = validateScheduleDateFields(request.body, reply);
     if (!dateFields) return;
@@ -3986,6 +4006,14 @@ fastify.patch('/api/chore-schedules/:id', async (request, reply) => {
     const isMove = user_id !== undefined && (user_id === 0 || user_id === '0' || nextUserId !== existingSchedule.user_id);
     if (isMove && splitHasTickedShare(existingSchedule)) {
       return reply.status(409).send({ error: 'This split chore cannot be moved once a share has been completed' });
+    }
+
+    // Into the pool, or another chore swapped onto a schedule already there.
+    const nextChoreId = chore_id !== undefined ? chore_id : existingSchedule.chore_id;
+    if (!nextUserId
+      && (existingSchedule.user_id || Number(nextChoreId) !== existingSchedule.chore_id)
+      && !choreHasClams(nextChoreId)) {
+      return refuseBonusWithoutClams(reply);
     }
 
     // A transfer from the dashboard (`transfer: true`, the widget's Transfer

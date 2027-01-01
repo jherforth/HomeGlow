@@ -10,6 +10,7 @@ import {
   InputLabel,
   Switch,
   FormControlLabel,
+  FormHelperText,
   Chip,
   IconButton,
   Dialog,
@@ -48,7 +49,7 @@ import { useTranslation } from 'react-i18next';
 import { AdminGroup, AdminNote, AdminRow, AdminSortControl } from './AdminRows.jsx';
 import { getWeekdayLabels } from '../utils/dateUtils.js';
 import useIsMobile from '../hooks/useIsMobile.js';
-import { compareByKey } from '../utils/choreHelpers.js';
+import { bonusRuleError, canBeBonusChore, compareByKey } from '../utils/choreHelpers.js';
 import ExpiresSelect from './ExpiresSelect.jsx';
 import ChoreScheduleBoard from './ChoreScheduleBoard.jsx';
 import ChoreFormDialog from './ChoreFormDialog.jsx';
@@ -536,7 +537,7 @@ export default function ChoreSchedulesTab({ setSaveMessage, section, onSection, 
       setScheduleDialogOpen(false);
       await fetchAll();
     } catch (err) {
-      showMessage('error', err.response?.data?.error || 'Failed to save schedule.');
+      showMessage('error', bonusRuleError(err, t) || err.response?.data?.error || 'Failed to save schedule.');
     } finally {
       setSavingSchedule(false);
     }
@@ -745,7 +746,15 @@ export default function ChoreSchedulesTab({ setSaveMessage, section, onSection, 
     && scheduleForm.due_days !== ''
     && (!Number.isInteger(parsedDueDays) || parsedDueDays < 0);
 
+  // Unassigned is the bonus pool, which needs a chore worth points. One that
+  // was there before that rule can still be edited.
+  const pickedChore = chores.find((c) => c.id === scheduleForm.chore_id);
+  const nobodyPicked = editingSchedule ? !scheduleForm.user_id : scheduleForm.user_ids.length === 0;
+  const alreadyInPool = !!editingSchedule && !editingSchedule.user_id && editingSchedule.chore_id === scheduleForm.chore_id;
+  const bonusNeedsPoints = !!pickedChore && nobodyPicked && !alreadyInPool && !canBeBonusChore(pickedChore);
+
   const isScheduleSaveDisabled = savingSchedule
+    || bonusNeedsPoints
     || !scheduleForm.chore_id
     || (!scheduleForm.isOneTime && !!crontabError)
     || (!scheduleForm.isOneTime && scheduleForm.scheduleMode === 'custom' && !scheduleForm.customCrontab.trim())
@@ -1246,6 +1255,7 @@ export default function ChoreSchedulesTab({ setSaveMessage, section, onSection, 
                   <MenuItem value="">{t('chores:schedules.unassignedBonusChore')}</MenuItem>
                   {users.map(u => <MenuItem key={u.id} value={u.id}>{u.username}</MenuItem>)}
                 </Select>
+                {bonusNeedsPoints && <FormHelperText error>{t('chores:schedules.bonusNeedsPoints')}</FormHelperText>}
               </FormControl>
             ) : (
               // New schedules can go to several people at once: one schedule
@@ -1273,8 +1283,8 @@ export default function ChoreSchedulesTab({ setSaveMessage, section, onSection, 
                   ))}
                 </Select>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.5 }}>
-                  <Typography variant="caption" color="text.secondary" sx={{ flex: 1 }}>
-                    {scheduleForm.user_ids.length > 1
+                  <Typography variant="caption" color={bonusNeedsPoints ? 'error' : 'text.secondary'} sx={{ flex: 1 }}>
+                    {bonusNeedsPoints ? t('chores:schedules.bonusNeedsPoints') : scheduleForm.user_ids.length > 1
                       ? t('chores:schedules.assignManyHelp', { count: scheduleForm.user_ids.length })
                       : t('chores:schedules.assignHelp')}
                   </Typography>
