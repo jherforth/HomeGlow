@@ -220,6 +220,8 @@
     "clamValue": "Valor en {{points}}",
     "deleteChore": "Eliminar tarea",
     "unassignedBonusChore": "Sin asignar (tarea extra)",
+    "bonusNeedsPoints": "Una tarea extra necesita un valor en {{points}} de al menos 1. Edita la tarea para ponérselo.",
+    "bonusInPool": "Esta tarea está entre las tareas extra, así que necesita un valor en {{points}} de al menos 1. Primero asigna o quita su horario sin asignar.",
     "oneTimeTask": "Tarea única (sin repetición)",
     "modePreset": "Predefinido",
     "modeDaysOfWeek": "Días de la semana",
@@ -480,7 +482,7 @@
   },
   "board": {
     "bonusTab": "Tareas extra",
-    "bonusHelp": "Las tareas extra no son de nadie hasta que alguien toma una desde el panel, y vuelven aquí cada noche.",
+    "bonusHelp": "Las tareas extra no son de nadie hasta que alguien toma una desde el panel, y vuelven aquí cada noche. Cada una necesita un valor en {{points}} de al menos 1.",
     "weekOf": "Semana del {{date}}",
     "prevWeek": "Semana anterior",
     "nextWeek": "Semana siguiente",

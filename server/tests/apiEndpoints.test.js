@@ -643,7 +643,7 @@ test('DELETE /api/sounds refuses to delete a bundled default', async () => {
 test('chore schedule persists due_time and sound fields through create and patch', async () => {
     const choreRes = await api('/api/chores', {
         method: 'POST',
-        body: JSON.stringify({ title: 'Take medicine', description: '', clam_value: 0 }),
+        body: JSON.stringify({ title: 'Take medicine', description: '', clam_value: 1 }),
     });
     assert.equal(choreRes.status, 200);
     const choreId = choreRes.body.id;
@@ -807,7 +807,7 @@ test('user_id alone works as before, including an unassigned bonus chore', async
 test('chore schedule persists transferable, can_snooze, and snoozed_until (issue #122)', async () => {
     const choreRes = await api('/api/chores', {
         method: 'POST',
-        body: JSON.stringify({ title: 'Water garden', description: '', clam_value: 0 }),
+        body: JSON.stringify({ title: 'Water garden', description: '', clam_value: 1 }),
     });
     const choreId = choreRes.body.id;
 
@@ -946,7 +946,7 @@ test('snoozing the last open chore awards the daily bonus, un-snoozing never rev
 test('chore schedule persists and updates due_date', async () => {
     const choreRes = await api('/api/chores', {
         method: 'POST',
-        body: JSON.stringify({ title: 'Guest room sheets', description: '', clam_value: 0 }),
+        body: JSON.stringify({ title: 'Guest room sheets', description: '', clam_value: 1 }),
     });
     const choreId = choreRes.body.id;
 

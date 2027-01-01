@@ -236,8 +236,7 @@ test('a transfer from the dashboard is held to the list', async () => {
 
 test('a list on a chore worth no points holds no one back', async () => {
   const [listed, other] = [await makeKid(), await makeKid()];
-  const { schedule } = await makePoolChore('Set the table', { clam_value: 0, claim_user_ids: [listed] });
-  assert.equal((await assign(schedule, listed)).status, 200);
+  const { schedule } = await makePoolChore('Set the table', { clam_value: 0, claim_user_ids: [listed] }, { user_id: listed });
   assert.equal((await transfer(schedule, other)).status, 200);
   assert.equal((await scheduleById(schedule)).user_id, other);
 });

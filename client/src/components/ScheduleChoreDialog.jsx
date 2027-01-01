@@ -17,6 +17,7 @@ import axios from 'axios';
 import { useTranslation } from 'react-i18next';
 import { API_BASE_URL } from '../utils/apiConfig.js';
 import useIsMobile from '../hooks/useIsMobile.js';
+import { bonusRuleError, canBeBonusChore } from '../utils/choreHelpers.js';
 import { groupSchedulesForUser, onceTiming, scheduleFieldsForTiming } from '../utils/choreScheduleGroups.js';
 import ScheduleWizard, { WIZARD_START } from './ScheduleWizard.jsx';
 import SchedulePicker, { AddModeToggle, TheirSchedules, readAddMode, storeAddMode, useTimingLabel } from './SchedulePicker.jsx';
@@ -63,7 +64,12 @@ export default function ScheduleChoreDialog({ chore, users, schedules, onClose, 
   // Everyone who can be picked, in the order they're listed: people, then Bonus.
   const whoOptions = [
     ...users.filter((u) => u.id > 0).map((u) => ({ who: u.id, name: u.username, hint: null })),
-    { who: BONUS, name: t('chores:board.bonusTab'), hint: t('chores:scheduleFlow.bonusHint') },
+    {
+      who: BONUS,
+      name: t('chores:board.bonusTab'),
+      hint: canBeBonusChore(chore) ? t('chores:scheduleFlow.bonusHint') : t('chores:schedules.bonusNeedsPoints'),
+      disabled: !canBeBonusChore(chore),
+    },
   ];
   const nameOf = (who) => (who === BONUS ? t('chores:board.bonusTab') : (users.find((u) => u.id === who)?.username || ''));
   const namesOf = (whos) => whos.map(nameOf).join(', ');
@@ -99,7 +105,7 @@ export default function ScheduleChoreDialog({ chore, users, schedules, onClose, 
         done.push({ who, timing });
       }
     } catch (err) {
-      showMessage('error', err.response?.data?.error || t('common:errors.saveFailed'));
+      showMessage('error', bonusRuleError(err, t) || err.response?.data?.error || t('common:errors.saveFailed'));
     }
     const all = [...saved, ...done];
     setSaved(all);
@@ -134,23 +140,24 @@ export default function ScheduleChoreDialog({ chore, users, schedules, onClose, 
         {whoOptions.map((o) => {
           const done = saved.find((s) => s.who === o.who);
           const picked = flow.whos.includes(o.who);
+          const off = !!done || !!o.disabled;
           return (
             <Paper
               key={o.who}
               variant="outlined"
               component="button"
               type="button"
-              disabled={!!done}
+              disabled={off}
               aria-pressed={picked}
               onClick={() => toggleWho(o.who)}
               sx={{
                 display: 'flex', alignItems: 'center', gap: 1, textAlign: 'left', p: 1.5, font: 'inherit', color: 'text.primary',
                 bgcolor: picked ? 'rgba(46, 160, 67, 0.16)' : 'background.paper',
                 borderColor: picked ? 'success.main' : 'divider',
-                cursor: done ? 'default' : 'pointer', opacity: done ? 0.6 : 1,
+                cursor: off ? 'default' : 'pointer', opacity: off ? 0.6 : 1,
                 // Only where there's a real pointer: on a touch screen the
                 // hover would stick after a tap and look like a third state.
-                '@media (hover: hover)': { '&:hover': done ? {} : { bgcolor: picked ? 'rgba(46, 160, 67, 0.24)' : 'action.hover' } },
+                '@media (hover: hover)': { '&:hover': off ? {} : { bgcolor: picked ? 'rgba(46, 160, 67, 0.24)' : 'action.hover' } },
               }}
             >
               <Box sx={{ flex: 1, minWidth: 0 }}>

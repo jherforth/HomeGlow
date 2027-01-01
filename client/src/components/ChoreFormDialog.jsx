@@ -26,7 +26,7 @@ import axios from 'axios';
 import { useTranslation } from 'react-i18next';
 import { API_BASE_URL } from '../utils/apiConfig.js';
 import { editWholeNumber, savedWholeNumber } from '../utils/wholeNumberField.js';
-import { claimUserIdsToSave } from '../utils/choreHelpers.js';
+import { bonusRuleError, claimUserIdsToSave } from '../utils/choreHelpers.js';
 import useIsMobile from '../hooks/useIsMobile.js';
 import ChoreIconPicker from './ChoreIconPicker.jsx';
 import {
@@ -138,7 +138,7 @@ export default function ChoreFormDialog({ open, chore, chores, users, offerSched
         if (choreId) setSavedChore({ id: choreId, ...chorePayload });
       }
     } catch (err) {
-      showMessage('error', err.response?.data?.error || 'Failed to save chore.');
+      showMessage('error', bonusRuleError(err, t) || err.response?.data?.error || 'Failed to save chore.');
       setSavingChore(false);
       return;
     }

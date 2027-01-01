@@ -220,6 +220,8 @@
     "clamValue": "Valeur en {{points}}",
     "deleteChore": "Supprimer la corvée",
     "unassignedBonusChore": "Non attribuée (corvée bonus)",
+    "bonusNeedsPoints": "Une corvée bonus doit avoir une valeur en {{points}} d'au moins 1. Modifiez la corvée pour en définir une.",
+    "bonusInPool": "Cette corvée fait partie des corvées bonus : sa valeur en {{points}} doit être d'au moins 1. Attribuez ou supprimez d'abord sa planification non attribuée.",
     "oneTimeTask": "Corvée ponctuelle (pas de récurrence)",
     "modePreset": "Préréglage",
     "modeDaysOfWeek": "Jours de la semaine",
@@ -480,7 +482,7 @@
   },
   "board": {
     "bonusTab": "Corvées bonus",
-    "bonusHelp": "Les corvées bonus n'appartiennent à personne jusqu'à ce que quelqu'un en prenne une sur le tableau de bord, et elles reviennent ici chaque soir.",
+    "bonusHelp": "Les corvées bonus n'appartiennent à personne jusqu'à ce que quelqu'un en prenne une sur le tableau de bord, et elles reviennent ici chaque soir. Chacune doit avoir une valeur en {{points}} d'au moins 1.",
     "weekOf": "Semaine du {{date}}",
     "prevWeek": "La semaine précédente",
     "nextWeek": "La semaine prochaine",

@@ -223,8 +223,12 @@ test('splitting rejects an unknown person, an assigned chore, and a non-bonus ch
   const assigned = await splitSchedule(claimed.scheduleId, [kid, claimer]);
   assert.equal(assigned.status, 409, JSON.stringify(assigned.body));
 
-  // A chore worth no Stars is not a bonus chore.
-  const free = await makePoolChore({ title: 'Make bed', clamValue: 0 });
+  // A chore worth no Stars is not a bonus chore. The pool no longer takes
+  // one, but a household may have one there from before.
+  const free = await makePoolChore({ title: 'Make bed', clamValue: 1 });
+  const db = new Database(testDbPath);
+  db.prepare('UPDATE chores SET clam_value = 0 WHERE id = ?').run(free.chore);
+  db.close();
   const notBonus = await splitSchedule(free.scheduleId, [kid, claimer]);
   assert.equal(notBonus.status, 409, JSON.stringify(notBonus.body));
 

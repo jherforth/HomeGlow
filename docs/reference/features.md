@@ -120,7 +120,9 @@ The chore system uses a **three-table model** (see [Database](../architecture/da
   `/api/users/:id/clams`, `clam.deposited`).
 - **Points** are a reward currency earned by completing chores; balances are derived
   by summing `chore_history` (no denormalized total). Completing *all* of a user's
-  daily chores awards a bonus. **Bonus chores** carry a custom points value; one
+  daily chores awards a bonus. **Bonus chores** carry a custom points value of at
+  least 1 (a chore worth nothing can't be unassigned, and a chore in the pool can't
+  drop to 0); one
   claimed from the pool resets to unassigned each night, done or not, while a card
   from someone's own schedule stays theirs overnight, points or not. Only one
   uncompleted bonus chore per user at a time, enforced where the claim is made.

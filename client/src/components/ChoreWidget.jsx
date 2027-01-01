@@ -42,7 +42,7 @@ import { API_BASE_URL } from '../utils/apiConfig.js';
 import { pinErrorText } from '../utils/pinErrors.js';
 import { getDeviceApiBase } from '../utils/deviceName.js';
 import { fetchPinRemembered, setPinRemembered, shouldPromptForPin } from '../utils/adminPinDevice.js';
-import { shouldShowChoreToday, getTodayDateString, getDueDateStatus, formatDueDate, hasOutstandingBonusChore, canClaimBonusChore, countsTowardDailyBonus, getTransferTargets, splitStars, splitShareFor, splitShareDoneFor, splitHasTickedShare, isSplitSchedule } from '../utils/choreHelpers.js';
+import { shouldShowChoreToday, getTodayDateString, getDueDateStatus, formatDueDate, hasOutstandingBonusChore, bonusRuleError, canClaimBonusChore, countsTowardDailyBonus, getTransferTargets, splitStars, splitShareFor, splitShareDoneFor, splitHasTickedShare, isSplitSchedule } from '../utils/choreHelpers.js';
 import { createPressHold } from '../utils/pressHold.js';
 import { filterVisibleUsers, toggleHiddenUserId, pruneHiddenUserIds } from '../utils/choreUserVisibility.js';
 import { isControlHidden } from '../utils/displayControls.js';
@@ -903,7 +903,7 @@ const ChoreWidget = ({ refreshNonce = 0, hiddenControls = [] }) => {
       console.error('Error reassigning chore:', error);
       alert(error.response?.data?.code === 'CHORE_NOT_OFFERED'
         ? t('chores:bonus.notOffered')
-        : (error.response?.data?.error || 'Failed to reassign chore'));
+        : (bonusRuleError(error, t) || error.response?.data?.error || 'Failed to reassign chore'));
     } finally {
       setIsLoading(false);
     }

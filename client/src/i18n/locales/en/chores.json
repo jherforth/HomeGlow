@@ -220,6 +220,8 @@
     "clamValue": "{{points}} Value",
     "deleteChore": "Delete Chore",
     "unassignedBonusChore": "Unassigned (Bonus chore)",
+    "bonusNeedsPoints": "A bonus chore needs a {{points}} value of at least 1. Edit the chore to set one.",
+    "bonusInPool": "This chore is in the bonus pool, so it needs a {{points}} value of at least 1. Assign or remove its unassigned schedule first.",
     "oneTimeTask": "One-time task (no recurrence)",
     "modePreset": "Preset",
     "modeDaysOfWeek": "Days of Week",
@@ -480,7 +482,7 @@
   },
   "board": {
     "bonusTab": "Bonus chores",
-    "bonusHelp": "Bonus chores aren't anyone's until someone takes one from the dashboard, and they go back here each night.",
+    "bonusHelp": "Bonus chores aren't anyone's until someone takes one from the dashboard, and they go back here each night. Each needs a {{points}} value of at least 1.",
     "weekOf": "Week of {{date}}",
     "prevWeek": "Previous week",
     "nextWeek": "Next week",

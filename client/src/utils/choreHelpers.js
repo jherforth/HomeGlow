@@ -346,10 +346,26 @@ export function compareByKey(a, b, keyOf, direction = 'asc', locale = undefined)
   return Number(a?.id ?? 0) - Number(b?.id ?? 0);
 }
 
+// Whether a chore can go to the bonus pool: a bonus is worth something extra,
+// so only one worth points can. The server refuses the rest.
+export function canBeBonusChore(chore) {
+  return Number(chore?.clam_value) > 0;
+}
+
+// The message for a save the server refused over that rule, in the
+// household's language, or null for any other error.
+export function bonusRuleError(error, t) {
+  switch (error?.response?.data?.code) {
+    case 'BONUS_NEEDS_POINTS': return t('chores:schedules.bonusNeedsPoints');
+    case 'BONUS_IN_POOL': return t('chores:schedules.bonusInPool');
+    default: return null;
+  }
+}
+
 // Transfer targets for the widget's Transfer dialog: every real user except
 // the current assignee, plus the bonus pool when the chore is currently
 // assigned to someone. User id 0 is the bonus pool, not a person, so it is
-// never a "real user" target — but an assigned chore can always go back to
+// never a "real user" target — but an assigned chore worth points can go back to
 // it, which the dialog previously never offered (its list filtered id 0
 // out, and the widget's users list never contains it). A bonus chore has no
 // one to hand back to, so it gets no bonus row. With `schedule`, a bonus
@@ -357,6 +373,6 @@ export function compareByKey(a, b, keyOf, direction = 'asc', locale = undefined)
 // it can still go back to the pool.
 export function getTransferTargets(users, currentUserId, bonusLabel, schedule) {
   const targets = users.filter((u) => u.id !== 0 && u.id !== currentUserId && canClaimBonusChore(schedule, u.id));
-  if (currentUserId) targets.push({ id: 0, username: bonusLabel, isBonus: true });
+  if (currentUserId && canBeBonusChore(schedule)) targets.push({ id: 0, username: bonusLabel, isBonus: true });
   return targets;
 }
