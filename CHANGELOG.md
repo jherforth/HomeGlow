@@ -1,3 +1,79 @@
+# HomeGlow v 2.1 Changelog
+
+## 🎉 Recent Updates
+
+HomeGlow 2.1: 17 changes from five contributors. Most of them are about bonus chores, and HomeGlow now speaks French.
+
+- **Bonus chores** can be split among several people, or offered only to the ones you pick.
+- **Chores every 2, 3 or 4 weeks** on the weekdays you choose.
+- **French** joins English and Spanish.
+- **Plugins can ask for the microphone,** and it stays off until you switch it on.
+- **A setup guide for beginners,** in plain English.
+- **Holding a photo** in the screensaver no longer turns it blue or drops you back to the dashboard.
+
+---
+
+## New Features
+
+### Chores
+- **Split a bonus chore's Stars** (#407, #410 — **@adamecker**). Hold (or right-click) a bonus chore and pick two or more people.
+  - Each person gets a share and ticks their own. 7 Stars between two is 4 and 3.
+  - Transfer it back to the bonus pool to undo the split. Shares already ticked stay earned.
+- **Offer a bonus chore to some people only** (#404 — **@twlewisut**). **Who can take this**, in the chore's own dialog, keeps the mowing for the older kids. Nobody picked means everyone.
+- **Every 2, 3 or 4 weeks, on set weekdays** (#409, suggested by **@twlewisut**), such as every other Sunday.
+  - In an off week the chore doesn't show, doesn't hold up the daily bonus, and isn't marked missed.
+  - Ticking it late doesn't shift the weeks.
+- **A bonus chore must be worth at least 1 Star** (#417 — **@freezeeedos**, #420). One worth nothing could be listed but never claimed. Admin now says what's needed.
+
+### Languages
+- **French** (#416 — **@freezeeedos**, #418), along with many labels that used to stay in English in every language. The French began as a machine translation, so corrections from fluent speakers are welcome.
+- A few Spanish corrections (#418).
+
+### Plugins
+- **The microphone, with your permission** (#406, suggested by **@twlewisut**). A plugin can ask for it, and the store says so before you install.
+  - It's off until you switch it on in the plugin's settings in Admin, with the admin PIN if you have one.
+  - It needs HTTPS, and the display's browser asks too. The browser may send the audio to its maker to turn it into text.
+
+### Getting started
+- **[Start Here: Your First HomeGlow](https://github.com/jherforth/HomeGlow/blob/main/docs/guides/first-time-setup.md)**, a step-by-step guide for people who aren't technical (#414 — **@adamecker**).
+- **A livelier demo,** with a family calendar, photos and a prize one chore away (#415 — **@adamecker**).
+- **Google Calendar setup** explains why a connection can stop after 7 days and how to prevent it, and covers the simpler Personal mode (#411, #412 — **@adamecker**).
+
+---
+
+## Fixes
+
+- **Screensaver** (#419): holding a photo no longer selects it and tints it blue. Letting go a little early no longer exits; only a quick tap does.
+- **Chores:** the nightly cleanup no longer deletes a chore just because it has no schedule. That could also take a follow-up rule or a calendar routine with it (#408).
+- **Calendar:** **Refresh** in the dock syncs your calendars before it reloads, so new events show right away (#398 — **@adamecker**).
+- **Stacks:** a Stack showing a plugin opens on double-tap, as the others do (#396 — **@jasonstantler**).
+
+Thanks to **@mrramam** for reporting the split-chore bug fixed in #410.
+
+## In the plugin and theme repositories
+
+- **Updated plugin:** Calendar Agenda can show the drive time next to an event's location (**@adamecker**).
+- **New themes:** Christmas Lights, Candy Cane Lane and Cozy Fireplace (**@adamecker**); Advent, Christmas, Christmas Morning, Easter and Easter Egg Hunt.
+
+---
+
+## 📝 Notes
+
+**Back up before upgrading.** Migrations run on start. **Admin → System → Connections → Download backup** saves everything to one file.
+
+**Upgrading** is a pull of the new images:
+```bash
+docker compose pull && docker compose up -d
+```
+
+- **Bonus chores worth 0 Stars** no longer show on the dashboard. They aren't deleted: find them under **Family → Chores → Schedules → Bonus chores**, then give them Stars or assign them to someone.
+- **Scripts that use the API:** creating an unassigned schedule for a chore worth 0 now gets `400`.
+- **Chores the old nightly cleanup deleted** don't come back with the upgrade. Restore a backup or add them again.
+
+For questions or issues, please visit our [GitHub Issues](https://github.com/jherforth/HomeGlow/issues) page.
+
+---
+
 # HomeGlow v 2.0 Changelog
 
 ## 🎉 Recent Updates
