@@ -9,17 +9,17 @@
     "edit": "Modifier",
     "remove": "Retirer",
     "save": "Sauvegarder",
-    "upload": "Télécharger",
+    "upload": "Envoyer",
     "choose": "Choisir",
     "refresh": "Actualiser",
     "backspace": "Retour arrière",
     "moveUp": "Monter",
     "moveDown": "Descendre",
-    "duplicate": "Double"
+    "duplicate": "Dupliquer"
   },
   "state": {
     "loading": "Chargement...",
-    "saving": "Économie...",
+    "saving": "Enregistrement...",
     "none": "Aucun",
     "optional": "facultatif",
     "processing": "Traitement..."
@@ -28,13 +28,13 @@
     "title": "Titre",
     "description": "Description",
     "name": "Nom",
-    "order": "Commande",
+    "order": "Ordre",
     "actions": "Actions",
     "enabled": "Activé",
     "language": "Langue",
     "sortBy": "Trier par",
-    "ascending": "Ascendant",
-    "descending": "Descendant",
+    "ascending": "Croissant",
+    "descending": "Décroissant",
     "error": "Erreur"
   },
   "errors": {
@@ -64,7 +64,7 @@
   "screensaverOverlay": {
     "today": "Aujourd'hui",
     "tomorrow": "Demain",
-    "continued": "suite.",
+    "continued": "suite",
     "more_one": "+{{count}} de plus",
     "more_other": "+{{count}} de plus",
     "freeDay": "Rien de prévu"
@@ -74,14 +74,14 @@
     "details": "Paramètres → À propos contient les notes de version."
   },
   "expand": {
-    "expand": "Développer",
-    "fullPage": "Remplissez la page",
-    "shrink": "Remettre"
+    "expand": "Agrandir",
+    "fullPage": "Remplir la page",
+    "shrink": "Réduire"
   },
   "modes": {
     "normal": "Normal",
     "menuLabel": "Mode : {{name}}. Ouvrir le menu des modes",
-    "pin": "Broche {{name}}",
+    "pin": "Épingler {{name}}",
     "pinHelp": "Reste jusqu'au prochain changement programmé",
     "unpin": "Détacher",
     "unpinHelp": "Revenir au planning",
@@ -96,7 +96,7 @@
     "close": "Fermer {{name}}"
   },
   "stacks": {
-    "roleDescription": "empiler",
+    "roleDescription": "pile",
     "label": "{{name}}, {{position}} sur {{count}}",
     "next": "Suivant : {{name}}",
     "previous": "Précédent : {{name}}",
@@ -105,28 +105,28 @@
     "addTo": "Ajouter à la pile"
   },
   "widgetMenu": {
-    "moveToTab": "Passer à l'onglet",
+    "moveToTab": "Déplacer vers l'onglet",
     "duplicateToTab": "Dupliquer dans l'onglet",
     "duplicateHint": "Même widget et paramètres sur les deux",
     "settings": "Paramètres du widget",
-    "remove": "Supprimer du tableau de bord",
+    "remove": "Retirer du tableau de bord",
     "newTab": "Nouvel onglet",
-    "back": "Dos",
+    "back": "Retour",
     "alreadyThere": "Déjà là",
     "alreadyOnThisTab": "Déjà sur cet onglet",
-    "alreadyOn": "C'est déjà le {{tab}}",
+    "alreadyOn": "Déjà présent sur {{tab}}",
     "moveFailed": "Impossible de déplacer le widget. Essayer à nouveau.",
     "stackFull": "Une pile peut contenir jusqu'à 12 widgets.",
-    "turnOnFailed": "Je l'ai remis en place, mais je n'ai pas pu l'allumer. Activez-le dans Paramètres.",
+    "turnOnFailed": "Le widget a été remis en place, mais n'a pas pu être activé. Activez-le dans Paramètres.",
     "stackFailed": "Impossible d'empiler ces widgets. Essayer à nouveau.",
     "unstackFailed": "Impossible de dépiler. Essayer à nouveau.",
-    "removeTitle": "Supprimer {{name}} ?",
-    "removeBody": "{{name}} se détache de l'onglet {{tab}}. Il reste installé dans HomeGlow, vous pouvez donc le remettre à tout moment.",
+    "removeTitle": "Retirer {{name}} ?",
+    "removeBody": "{{name}} sera retiré de l'onglet {{tab}}. Il reste installé dans HomeGlow, vous pouvez donc le remettre à tout moment.",
     "removeConfirm": "Retirer",
     "cancel": "Annuler",
-    "removed": "Suppression de {{name}} de {{tab}}",
+    "removed": "{{name}} retiré de {{tab}}",
     "removeFailed": "Impossible de supprimer le widget. Essayer à nouveau.",
-    "undo": "Défaire",
+    "undo": "Annuler",
     "undoFailed": "Impossible de remettre le widget. Appuyez sur Annuler pour réessayer.",
     "names": {
       "calendar": "Calendrier",
@@ -136,22 +136,22 @@
     },
     "stackSettings": "Paramètres de la pile",
     "unstack": "Dépiler",
-    "unstackHint": "Remettez ses widgets ici",
+    "unstackHint": "Remettre ses widgets ici",
     "tabNumber": "Onglet {{number}}",
-    "stack": "Empiler",
+    "stack": "Pile",
     "memberSettings": "Paramètres de {{name}}",
-    "showingNow": "Afficher maintenant",
+    "showingNow": "Affiché actuellement",
     "otherSettings": "Paramètres des autres widgets"
   },
   "mirror": {
-    "mirroring": "Mise en miroir {{name}}",
+    "mirroring": "Miroir de {{name}}",
     "tab": "Onglet {{label}}",
     "fallbackSize": "aucune taille signalée - utilisation de la solution de secours",
     "zoom": "Zoom",
     "fit": "Ajuster",
-    "exit": "Miroir de sortie",
+    "exit": "Quitter le miroir",
     "unlock": "Déverrouiller la mise en page",
-    "lock": "Disposition des verrous",
+    "lock": "Verrouiller la mise en page",
     "pinTitle": "Entrez le code PIN d'administrateur pour mettre en miroir",
     "notFoundTitle": "Écran introuvable",
     "notFoundMessage": "Aucun écran nommé « {{name}} » n'existe, il ne peut donc pas être mis en miroir.",
@@ -164,10 +164,10 @@
     "icon": "{{pointsIcon}}"
   },
   "dock": {
-    "home": "Maison",
+    "home": "Accueil",
     "settings": "Paramètres",
     "moveResize": "Déplacer/Redimensionner",
-    "lightMode": "Mode lumière",
+    "lightMode": "Mode clair",
     "darkMode": "Mode sombre",
     "autoMode": "Mode automatique",
     "addTab": "Ajouter un nouvel onglet"

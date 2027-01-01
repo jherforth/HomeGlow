@@ -492,10 +492,10 @@
     "pausedShort": "⏸ En pausa",
     "pausedHidden": "⏸ En pausa, oculto en la tienda",
     "addToStore": "Añadir a la tienda",
-    "addToStoreRepeatable": "Agregar a la tienda (permanece en el estante después de cada canje)",
+    "addToStoreRepeatable": "Añadir a la tienda (se queda tras cada canje)",
     "removeFromStore": "Quitar de la tienda",
     "declineAndRemove": "Rechazar la petición y quitarlo de la tienda",
-    "addToStoreOneTime": "Agregar a la tienda (oferta canjeable por única vez)"
+    "addToStoreOneTime": "Añadir a la tienda (oferta de un solo canje)"
   },
   "security": {
     "heading": "Ajustes de seguridad",
@@ -625,7 +625,7 @@
     "upToDate": "Tienes la última versión ({{current}}).",
     "testBuild": "Esta es una versión de prueba. La última versión publicada es {{latest}}.",
     "unknown": "Desconocido",
-    "noTags": "No se encontraron etiquetas para esta confirmación."
+    "noTags": "No se encontraron etiquetas para este commit."
   },
   "timezone": {
     "heading": "Zona horaria",
@@ -948,7 +948,7 @@
     "driveAutoHeading": "Copias de seguridad nocturnas automatizadas",
     "driveAutoHelp": "Crea automáticamente una instantánea de respaldo todos los días",
     "driveAvailableHeading": "Copias de seguridad en la nube disponibles",
-    "driveKeepCurrent": "Mantener datos actualizados",
+    "driveKeepCurrent": "Conservar los datos actuales",
     "driveScheduledTime": "Hora de copia de seguridad programada",
     "driveNoBackups": "No se encontraron copias de seguridad en Google Drive.",
     "driveRestoreConfirm": "¿Restaurar esta copia de seguridad?"
@@ -1279,7 +1279,7 @@
   },
   "sound": {
     "preview": "Vista previa de sonido",
-    "upload": "Sube un sonido",
-    "delete": "eliminar este sonido"
+    "upload": "Subir un sonido",
+    "delete": "Eliminar este sonido"
   }
 }

@@ -63,7 +63,7 @@
     "saveBeforeTesting": "Guarda el calendario antes de probarlo",
     "typeIcloud": "Calendario de iCloud",
     "icloudPasswordHelp": "contraseña específica de la aplicación",
-    "icloudHelp": "Requiere una contraseña específica de la aplicación desde appleid.apple.com → Inicio de sesión y seguridad → Contraseñas específicas de la aplicación. La autenticación de dos factores debe estar habilitada en su ID de Apple."
+    "icloudHelp": "Requiere una contraseña específica de la aplicación de appleid.apple.com → Inicio de sesión y seguridad → Contraseñas específicas de la aplicación. La autenticación de dos factores debe estar activada en tu ID de Apple."
   },
   "settings": {
     "dedupe": "Combinar eventos duplicados entre calendarios",
