@@ -619,7 +619,8 @@ calculation); `server/services/homeAssistant.js` for the connection.
     upload, which drops the camera's data.
 - **Press and hold a photo** (any layout, touch or mouse) to see it large with
   its details while the slideshow waits. A tap puts it back, and it goes back
-  by itself after 20 seconds; that tap doesn't end the screensaver
+  by itself after 20 seconds; that tap doesn't end the screensaver. Only a
+  quick tap does: a press let go before the photo comes up does nothing
   (`PhotoLightbox.jsx`, `utils/pressHold.js`).
 - Not mounted on mobile (phones lock themselves; see
   [Mobile Experience](../architecture/mobile-experience.md)).

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { createPressHold, HOLD_MS, HOLD_SLOP_PX } from './pressHold.js';
+import { createPressHold, HOLD_MS, HOLD_SLOP_PX, TAP_MS } from './pressHold.js';
 
 describe('createPressHold', () => {
   beforeEach(() => { vi.useFakeTimers(); });
@@ -26,6 +26,22 @@ describe('createPressHold', () => {
     expect(onHold).not.toHaveBeenCalled();
   });
 
+  it('a press let go just short of a hold is neither a hold nor a tap', () => {
+    const onHold = vi.fn();
+    const hold = createPressHold({ onHold });
+    hold.down(10, 10, 'a');
+    vi.advanceTimersByTime(TAP_MS);
+    expect(hold.up()).toBe(false); // still a tap
+    hold.down(10, 10, 'a');
+    vi.advanceTimersByTime(HOLD_MS - 1);
+    expect(hold.up()).toBe(true);
+    vi.advanceTimersByTime(HOLD_MS);
+    expect(onHold).not.toHaveBeenCalled();
+    // Nothing is left over for the next tap.
+    hold.down(10, 10, 'a');
+    expect(hold.up()).toBe(false);
+  });
+
   it('sliding past the slop turns the press into a drag, not a hold', () => {
     const onHold = vi.fn();
     const hold = createPressHold({ onHold });
@@ -35,7 +51,7 @@ describe('createPressHold', () => {
     hold.move(50 + HOLD_SLOP_PX + 1, 50); // past it
     vi.advanceTimersByTime(HOLD_MS);
     expect(onHold).not.toHaveBeenCalled();
-    expect(hold.up()).toBe(false);
+    expect(hold.up()).toBe(true); // a drag is not a tap either
   });
 
   it('a new press restarts the clock, and a cancelled one never holds', () => {

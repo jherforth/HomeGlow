@@ -32,7 +32,8 @@ const ScreenSaver = ({
   const [heldPhoto, setHeldPhoto] = useState(null);
   const photosRef = useRef(photos);
   const holdRef = useRef(null);
-  // The click the browser sends after a hold's release must not act as a tap.
+  // The click the browser sends after a release that wasn't a tap (a hold, or
+  // a press that fell short of one) must not act as a tap.
   const swallowClickRef = useRef(false);
 
   useEffect(() => {
@@ -142,6 +143,7 @@ const ScreenSaver = ({
       // The layouts tag their images with the photo's id, or its url where
       // they key by that (the collage does); either finds the photo.
       onHold: (key) => {
+        if (!key) return;
         const photo = photosRef.current.find((p) => String(p.id) === key || p.url === key);
         if (photo) setHeldPhoto(photo);
       },
@@ -155,15 +157,22 @@ const ScreenSaver = ({
 
   const photoIdAt = (e) => e.target?.closest?.('[data-photo-id]')?.getAttribute('data-photo-id') || null;
   const handlePointerDown = (e) => {
+    // Touchscreens often send no click after a long press. Forget the last
+    // one here, or it would swallow this tap instead.
+    swallowClickRef.current = false;
     if (heldPhoto) return;
-    const id = photoIdAt(e);
-    if (id) holdRef.current.down(e.clientX, e.clientY, id);
+    // Off a photo too: there is nothing to hold up, but a long press there
+    // was still not a tap.
+    holdRef.current.down(e.clientX, e.clientY, photoIdAt(e));
   };
   const handlePointerMove = (e) => holdRef.current.move(e.clientX, e.clientY);
   const handlePointerUp = () => {
     if (holdRef.current.up()) swallowClickRef.current = true;
   };
   const handlePointerCancel = () => holdRef.current.cancel();
+  // The browser's own long press (select, copy/save menu, drag the image)
+  // must not start on top of ours.
+  const preventNative = (e) => e.preventDefault();
   const handleTap = () => {
     if (swallowClickRef.current) {
       swallowClickRef.current = false;
@@ -291,6 +300,13 @@ const ScreenSaver = ({
         justifyContent: 'center',
         overflow: 'hidden',
         cursor: 'none',
+        // A long press holds the photo up (below); without these the browser
+        // also selects it, tinting it blue.
+        userSelect: 'none',
+        WebkitUserSelect: 'none',
+        WebkitTouchCallout: 'none',
+        WebkitTapHighlightColor: 'transparent',
+        touchAction: 'none',
         '&:hover .screensaver-controls': {
           opacity: 1,
         },
@@ -300,6 +316,8 @@ const ScreenSaver = ({
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerCancel}
+      onContextMenu={preventNative}
+      onDragStart={preventNative}
     >
       {coffeeTable ? (
         <CoffeeTable photos={photos} seconds={coffeeTableSeconds} showDetails={photoDetails} paused={!!heldPhoto} />
