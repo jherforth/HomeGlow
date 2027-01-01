@@ -164,13 +164,13 @@
     "icon": "{{pointsIcon}}"
   },
   "dock": {
-    "home": "Hogar",
+    "home": "Inicio",
     "settings": "Ajustes",
     "moveResize": "Mover/Cambiar tamaño",
-    "lightMode": "Modo de luz",
+    "lightMode": "Modo claro",
     "darkMode": "Modo oscuro",
     "autoMode": "Modo automático",
-    "addTab": "Agregar nueva pestaña"
+    "addTab": "Añadir nueva pestaña"
   },
   "countdown": {
     "refresh": "Actualizar ahora"

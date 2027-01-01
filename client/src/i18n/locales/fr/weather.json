@@ -9,7 +9,7 @@
     "loadingData": "Chargement des données météo...",
     "loadingSettings": "Chargement des paramètres météo...",
     "forecastHeading": "Prévisions sur 3 jours",
-    "feelsLike": "On dirait {{value}}",
+    "feelsLike": "Ressenti {{value}}",
     "humidity": "Humidité : {{value}}%",
     "wind": "Vent : {{value}}"
   },
@@ -35,22 +35,22 @@
     "windy-variant": "venteux"
   },
   "airQuality": {
-    "good": "Bien",
-    "fair": "Équitable",
-    "moderate": "Modéré",
-    "poor": "Pauvre",
-    "veryPoor": "Très pauvre",
-    "unknown": "Inconnu"
+    "good": "Bonne",
+    "fair": "Correcte",
+    "moderate": "Moyenne",
+    "poor": "Mauvaise",
+    "veryPoor": "Très mauvaise",
+    "unknown": "Inconnue"
   },
   "settings": {
     "title": "Paramètres du widget météo",
     "scopeNote": "Ces paramètres s'appliquent uniquement à l'instance de widget météo de cet onglet.",
     "location": "Emplacement",
-    "locationHelp": "Exemples : Sydney, AU ou 14818, US",
+    "locationHelp": "Exemples : Sydney,AU ou 14818,US",
     "temperatureUnit": "Unité de température",
     "fahrenheit": "Fahrenheit (°F)",
     "celsius": "Celsius (°C)",
-    "layoutMode": "Mode Mise en page",
+    "layoutMode": "Mode de mise en page",
     "layoutAuto": "Auto (en fonction de la taille du widget)",
     "layoutCompact": "Compact",
     "layoutMedium": "Moyen",
@@ -58,7 +58,7 @@
   },
   "errors": {
     "enterLocation": "Veuillez entrer un emplacement.",
-    "invalidLocation": "Emplacement invalide. Essayez un code de ville et de pays comme « Sydney,AU » ou un code postal comme « 14818,US ».",
+    "invalidLocation": "Emplacement invalide. Essayez une ville et un code pays comme « Sydney,AU » ou un code postal comme « 14818,US ».",
     "badCredentials": "Le fournisseur météo a rejeté les informations d'identification enregistrées. Vérifiez-les dans Panneau d'administration → Système → Connexions.",
     "providerUnreachable": "Impossible de joindre le fournisseur météo. Vérifiez qu'il est en cours d'exécution et accessible depuis HomeGlow.",
     "fetchFailed": "Échec de la récupération des données météorologiques. Veuillez réessayer plus tard."
