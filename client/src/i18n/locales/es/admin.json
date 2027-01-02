@@ -618,6 +618,8 @@
   "about": {
     "heading": "Acerca de",
     "help": "Esta pestaña muestra los metadatos de compilación del cliente y del servidor, además de las etiquetas de Git que apuntan a cada commit.",
+    "refreshing": "Actualizando…",
+    "refreshVersionInfo": "Actualizar información de versión",
     "frontend": "Cliente",
     "backend": "Servidor",
     "updateAvailable": "HomeGlow {{latest}} está disponible. Estás usando {{current}}.",

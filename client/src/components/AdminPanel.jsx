@@ -4323,7 +4323,7 @@ const AdminPanel = ({ setWidgetSettings, onPluginsChanged, onTabsChanged, onRequ
             title={t('admin:about.heading')}
             action={(
               <Button size="small" startIcon={<Refresh />} onClick={refreshAboutData} disabled={aboutLoading}>
-                {aboutLoading ? 'Refreshing...' : 'Refresh Version Info'}
+                {aboutLoading ? t('admin:about.refreshing') : t('admin:about.refreshVersionInfo')}
               </Button>
             )}
           >

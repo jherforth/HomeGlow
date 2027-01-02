@@ -618,6 +618,8 @@
   "about": {
     "heading": "About",
     "help": "This tab shows build metadata for the running client and server plus any Git tags that point to each commit.",
+    "refreshing": "Refreshing…",
+    "refreshVersionInfo": "Refresh Version Info",
     "frontend": "Frontend",
     "backend": "Backend",
     "updateAvailable": "HomeGlow {{latest}} is available. You are running {{current}}.",
