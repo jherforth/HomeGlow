@@ -262,7 +262,7 @@
         "install-first": "Sur iPhone et iPad, ajoutez d'abord HomeGlow à votre écran d'accueil : appuyez sur Partager, puis sur Ajouter à l'écran d'accueil. Ouvrez HomeGlow à partir de là et activez les notifications ici.",
         "unsupported": "Ce navigateur ne peut pas recevoir de notifications.",
         "blocked": "Les notifications sont bloquées pour HomeGlow sur cet appareil. Autorisez-les dans les paramètres du téléphone ou du navigateur, puis réessayez.",
-        "insecure": "Les notifications du navigateur nécessitent que HomeGlow soit ouvert en HTTPS (ou sur cet ordinateur via localhost). En simple http, utilisez ntfy ou l'application Home Assistant ci-dessous."
+        "insecure": "Les notifications du navigateur nécessitent que HomeGlow soit ouvert en HTTPS (ou sur cet ordinateur via localhost). En HTTP simple, utilisez ntfy ou l'application Home Assistant ci-dessous."
       }
     }
   },
@@ -617,7 +617,9 @@
   },
   "about": {
     "heading": "À propos",
-    "help": "Cet onglet affiche les métadonnées de build pour le client et le serveur en cours d'exécution, ainsi que toutes les balises Git pointant vers chaque validation.",
+    "help": "Cet onglet affiche les métadonnées de build pour le client et le serveur en cours d'exécution, ainsi que toutes les balises Git pointant vers chaque commit.",
+    "refreshing": "Actualisation…",
+    "refreshVersionInfo": "Actualiser les infos de version",
     "frontend": "Frontend",
     "backend": "Backend",
     "updateAvailable": "HomeGlow {{latest}} est disponible. Vous exécutez {{current}}.",
@@ -847,10 +849,10 @@
     "entitiesTogether": "Ceux-ci fonctionnent ensemble à partir d’une seule tuile.",
     "viewOnly": "Visualisation uniquement",
     "hold": "Appui long",
-    "holdAlways": "Toujours appuyer longuement",
+    "holdAlways": "Toujours en appui long",
     "showState": "Montrer son état",
     "onlyWhen": "Afficher seulement quand…",
-    "onlyWhenEntity": "Ceci",
+    "onlyWhenEntity": "Cette entité",
     "onlyWhenStates": "Est",
     "onlyWhenNot": "N'est pas",
     "nowState": "Il est {{state}} maintenant",
@@ -1092,7 +1094,7 @@
       "pinTitle": "Entrez le code PIN administrateur pour changer l'entrée du mode",
       "wrongPin": "Code PIN incorrect. Veuillez réessayer.",
       "letHaSwitch": "Laisser Home Assistant changer de mode",
-      "letHaSwitchHelp": "HomeGlow crée une entrée de type liste déroulante dans Home Assistant avec Automatique, Normal et vos modes. Les automatisations la règlent pour changer le mur ; choisir un mode sur le mur la règle aussi.",
+      "letHaSwitchHelp": "HomeGlow crée dans Home Assistant une entrée de type liste déroulante avec Automatique, Normal et vos modes. Les automatisations peuvent la modifier pour changer le mur ; choisir un mode sur le mur la modifie aussi.",
       "defaultTitle": "Mode d'affichage HomeGlow",
       "helperName": "Nom de l'entrée",
       "create": "Créer l'entrée",
