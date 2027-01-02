@@ -278,12 +278,34 @@
     },
 
     /**
-     * Ask for the wall's attention, while this plugin is taking over part of
-     * the screen (Admin → Displays → Modes → Takeovers): 'urgent' fills the
-     * screen, wakes it and chimes (food at target), 'high' or 'normal' sets it
-     * back. attention(null) closes the takeover, as its ✕ does. Options:
-     * { size: 'full' | 'half' }. Does nothing unless a takeover rule names
-     * this plugin. Older HomeGlows have no attention(); check for it first.
+     * Ask for the wall's attention. Declare "popover": {} in your
+     * manifest and attention('normal') grows your widget in place —
+     * same width, downward from its grid spot (upward near the dock),
+     * the same frame, so nothing reloads — on displays you're assigned
+     * to, quietly: no chime, no wake (a list tapped open). You hear
+     * onExpand('half') while it's grown and onExpand('normal') when it
+     * goes back, however it was closed (your attention(null), a tap
+     * outside it, its shrink button, or the caps below). Declare
+     * { "place": "bottom" } or { "place": "top" } instead for a
+     * half-screen sheet; that shows a second copy of your plugin, so
+     * hand state over through storage. 'high' buys a declared popover
+     * nothing: it is clamped to 'normal' and to the declared place.
+     * One declared popover shows at a time; it closes itself after
+     * five minutes on screen, and past ten minutes on screen in any
+     * rolling fifteen a stretch closes once it has had a minute
+     * (closing and re-asking doesn't reset the count; waiting or
+     * being preempted doesn't count). A fresh ask is never refused
+     * for budget — a tap always opens something. After its ✕, asking
+     * again reopens it — but reopening within two seconds of the ✕,
+     * or a fifth open within fifteen seconds, pauses it briefly, so
+     * don't ask on every update. 'urgent' fills the screen, wakes it
+     * and chimes (food at target), but only where a takeover rule
+     * names this plugin (Admin → Displays → Modes → Takeovers); a
+     * declaration alone never grants loud or full. Where a rule also
+     * names you, quiet asks ride this declaration and urgent asks
+     * ride the rule. attention(null) closes it, as its ✕ does.
+     * Options: { size: 'full' | 'half' }.
+     * Older HomeGlows have no attention(); check for it first.
      */
     attention: function (level, options) {
       if (!window.parent || window.parent === window) return;

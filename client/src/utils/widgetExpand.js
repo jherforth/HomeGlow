@@ -111,6 +111,44 @@ export const expandedRect = (size, { width, height, gap = 16 }) => {
   return null;
 };
 
+// An anchored popover (utils/takeovers.js): the widget grows in place,
+// keeping its own left edge and width, downward over whatever is below
+// it — the way a menu grows out of the thing tapped, so the eye never
+// has to hunt for where the content went. Near the bottom of the page
+// it grows upward instead, keeping its bottom edge. A very narrow
+// widget widens a little (centered on itself, kept on the page) so a
+// list inside it stays readable; a wide one keeps its exact width.
+// Height aims for a bit over half the page, never less than the widget
+// already is, and never into the dock. `home` is the widget's grid
+// place in viewport coordinates.
+export const ANCHORED_MIN_WIDTH = 480;
+export const ANCHORED_HEIGHT_FRACTION = 0.58;
+export const anchoredRect = (home, { width, height, gap = 16, dockClear = 92 } = {}) => {
+  if (!home) return null;
+  const g = Math.max(0, gap);
+  const maxWidth = Math.max(0, width - 2 * g);
+  const w = Math.min(maxWidth, Math.max(home.width, Math.min(ANCHORED_MIN_WIDTH, maxWidth)));
+  const center = home.left + home.width / 2;
+  const left = Math.round(Math.min(Math.max(g, center - w / 2), Math.max(g, width - g - w)));
+  const floor = height - dockClear;
+  const below = floor - home.top;
+  const above = home.top + home.height - g;
+  const wanted = Math.max(home.height, Math.round(height * ANCHORED_HEIGHT_FRACTION));
+  // Down unless down can't hold even the widget's own height grown a
+  // little and up clearly can hold more.
+  const growDown = below >= wanted || below >= above;
+  const room = growDown ? below : above;
+  const h = Math.max(home.height, Math.min(wanted, room));
+  const top = growDown ? home.top : home.top + home.height - h;
+  return {
+    top: Math.round(Math.max(g, Math.min(top, Math.max(g, floor - h)))),
+    left,
+    width: Math.round(w),
+    height: Math.round(h),
+    direction: growDown ? 'down' : 'up',
+  };
+};
+
 /**
  * Tells single taps from double-taps, for one surface (a widget).
  *

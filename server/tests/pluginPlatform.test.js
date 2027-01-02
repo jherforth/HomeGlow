@@ -206,6 +206,34 @@ test('"expand" in a manifest must be true or false', async () => {
     assert.equal(ok.status, 200);
 });
 
+test('"popover" in a manifest declares a quiet popover place', async () => {
+    const bad = [
+        ['popover-bad-1.html', true],
+        ['popover-bad-2.html', { place: 'full' }],
+        ['popover-bad-3.html', 'bottom'],
+        ['popover-bad-4.html', null],
+        ['popover-bad-5.html', []],
+        // A typo'd key fails loudly instead of silently meaning "anchored".
+        ['popover-bad-6.html', { position: 'top' }],
+        ['popover-bad-7.html', { place: 'top', sticky: true }],
+    ];
+    for (const [file, popover] of bad) {
+        const upload = await uploadWidget(file, widgetHtml({ ...validManifest, id: 'popover-check', popover }));
+        assert.equal(upload.status, 400, JSON.stringify(popover));
+        assert.match(upload.body.error, /popover/);
+    }
+    // {} is allowed and means anchored (grow in place).
+    const empty = await uploadWidget('popover-empty.html', widgetHtml({ ...validManifest, id: 'popover-empty-check', popover: {} }));
+    assert.equal(empty.status, 200);
+    const anchored = await uploadWidget('popover-anchored.html', widgetHtml({ ...validManifest, id: 'popover-anchored-check', popover: { place: 'anchored' } }));
+    assert.equal(anchored.status, 200);
+    const ok = await uploadWidget('popover-good.html', widgetHtml({ ...validManifest, id: 'popover-check', popover: { place: 'top' } }));
+    assert.equal(ok.status, 200);
+    const list = await api('/api/widgets');
+    const installed = list.body.find((widget) => widget.filename === 'popover-good.html');
+    assert.deepEqual(installed.manifest.popover, { place: 'top' });
+});
+
 test('"size" in a manifest is whole grid squares, never below its own minimum', async () => {
     for (const [file, size] of [['size-bad-1.html', { minWidth: 0 }], ['size-bad-2.html', { width: 13 }], ['size-bad-3.html', { minHeight: 3, height: 2 }], ['size-bad-4.html', 'big']]) {
         const upload = await uploadWidget(file, widgetHtml({ ...validManifest, id: 'size-check', size }));

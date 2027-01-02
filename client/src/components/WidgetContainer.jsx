@@ -31,6 +31,7 @@ import {
   FRAME_EXPAND_EVENT,
   REPLAYED_CLICK_FLAG,
   createDoubleTapDetector,
+  anchoredRect,
   expandIdleTimeoutMs,
   expandedRect,
   isInteractiveElement,
@@ -126,6 +127,15 @@ const WidgetContainer = ({
   expandSettings = null,
   // Told 'normal', 'half' or 'full' whenever the expanded size changes.
   onExpandedSizeChange,
+  // A manifest popover growing in place (utils/takeovers.js):
+  // { key, widget } or null. The widget lifts out of the grid exactly
+  // like an expanded one — same element, so a plugin frame never
+  // reloads — but keeps its own width and grows downward (upward near
+  // the dock). onAnchoredDismiss(key) is told when a person puts it
+  // back (backdrop tap, shrink button, Escape, tab change, unlock),
+  // so the ask that opened it is cleared and a later tap reopens.
+  anchoredPopover = null,
+  onAnchoredDismiss,
   // Told where the pointer is while a widget is dragged, and where it was
   // let go: (widgetName, clientX, clientY). app.jsx uses it to drop a widget
   // on a tab in the dock.
@@ -680,7 +690,7 @@ const WidgetContainer = ({
 
   // size: 'half', 'full' or 'normal'. animate: false puts it back at once (a
   // tab change, the setting turned off).
-  const setWidgetSize = useCallback((widgetId, size, { animate = true } = {}) => {
+  const setWidgetSize = useCallback((widgetId, size, { animate = true, mode = 'gesture' } = {}) => {
     dropHeldClick();
     tapDetectorsRef.current.forEach((detector) => detector.reset());
     clearTimeout(closeTimerRef.current);
@@ -692,7 +702,7 @@ const WidgetContainer = ({
       // Already lifted out (open, or shrinking back): change size from where
       // it is now.
       if (live && live.id === widgetId) {
-        setExpanded({ ...live, size, phase: 'open' });
+        setExpanded({ ...live, size, mode, phase: 'open' });
         return;
       }
       const element = containerRef.current?.querySelector(`[data-widget-id="${CSS.escape(widgetId)}"]`);
@@ -701,10 +711,10 @@ const WidgetContainer = ({
         ? { top: box.top + window.scrollY, left: box.left + window.scrollX, width: box.width, height: box.height }
         : null;
       if (instant || !home) {
-        setExpanded({ id: widgetId, size, phase: 'open', home });
+        setExpanded({ id: widgetId, size, mode, phase: 'open', home });
         return;
       }
-      setExpanded({ id: widgetId, size, phase: 'from', home });
+      setExpanded({ id: widgetId, size, mode, phase: 'from', home });
       afterPaint(() => setExpanded((prev) => (prev && prev.id === widgetId && prev.phase === 'from' ? { ...prev, phase: 'open' } : prev)));
       return;
     }
@@ -718,16 +728,44 @@ const WidgetContainer = ({
     closeTimerRef.current = setTimeout(() => settleWidget(live.id), EXPAND_MS + 40);
   }, [dropHeldClick, settleWidget]);
 
+  // --- Anchored popovers (utils/takeovers.js) ---
+  // The ask lives in useTakeovers (caps, preemption, pinned); this grid
+  // only presents it. Dismissing tells the hook, which clears the ask;
+  // the prop going null is what collapses the widget, so host and
+  // plugin can never disagree about whether it is open.
+  const anchoredKeyRef = useRef(null);
+  anchoredKeyRef.current = anchoredPopover?.key || null;
+  const onAnchoredDismissRef = useRef(onAnchoredDismiss);
+  onAnchoredDismissRef.current = onAnchoredDismiss;
+  const dismissAnchored = useCallback(() => {
+    if (anchoredKeyRef.current) onAnchoredDismissRef.current?.(anchoredKeyRef.current);
+  }, []);
+  const anchoredWidgetName = anchoredPopover?.widget || null;
+  useEffect(() => {
+    if (anchoredWidgetName) {
+      const widget = widgetsRef.current.find((w) => resolveWidgetName(w.id) === anchoredWidgetName);
+      // Not on this tab (or inside a Stack): app.jsx falls back to a
+      // sheet, so there is nothing to grow here.
+      if (widget) setWidgetSize(widget.id, 'half', { mode: 'anchored' });
+    } else if (expandedRef.current?.mode === 'anchored') {
+      setWidgetSize(null, 'normal');
+    }
+  }, [anchoredWidgetName, anchoredPopover?.key, setWidgetSize]);
+
   const widgetsForExpandRef = useRef(widgets);
   widgetsForExpandRef.current = widgets;
   const handleDoubleTap = useCallback((widgetId) => {
+    if (expandedRef.current?.mode === 'anchored') {
+      if (expandedRef.current.id === widgetId) dismissAnchored();
+      return;
+    }
     if (expandMethod !== 'doubleTap') return;
     const widget = widgetsForExpandRef.current.find((w) => w.id === widgetId);
     if (!canExpand(widget)) return;
     const current = expandedRef.current;
     const isOpen = current && current.id === widgetId && (current.phase === 'open' || current.phase === 'from');
     setWidgetSize(widgetId, nextSizeOnDoubleTap(isOpen ? current.size : 'normal'));
-  }, [expandMethod, canExpand, setWidgetSize]);
+  }, [expandMethod, canExpand, setWidgetSize, dismissAnchored]);
   const handleDoubleTapRef = useRef(handleDoubleTap);
   handleDoubleTapRef.current = handleDoubleTap;
 
@@ -773,13 +811,20 @@ const WidgetContainer = ({
   // Back to normal on a tab change, when the board is unlocked or expanding
   // is turned off, and when the expanded widget leaves the board.
   useEffect(() => {
+    if (expandedRef.current?.mode === 'anchored') dismissAnchored();
     setWidgetSize(null, 'normal', { animate: false });
-  }, [activeTab, setWidgetSize]);
+  }, [activeTab, setWidgetSize, dismissAnchored]);
   useEffect(() => {
-    if (!expandOn) setWidgetSize(null, 'normal', { animate: false });
+    if (!locked && expandedRef.current?.mode === 'anchored') dismissAnchored();
+  }, [locked, dismissAnchored]);
+  useEffect(() => {
+    if (!expandOn && expandedRef.current?.mode !== 'anchored') {
+      setWidgetSize(null, 'normal', { animate: false });
+    }
   }, [expandOn, setWidgetSize]);
   useEffect(() => {
-    if (expanded && expanded.phase !== 'settle' && !canExpand(widgets.find((w) => w.id === expanded.id))) {
+    if (expanded && expanded.mode !== 'anchored' && expanded.phase !== 'settle'
+      && !canExpand(widgets.find((w) => w.id === expanded.id))) {
       setWidgetSize(null, 'normal', { animate: false });
     }
   }, [expanded, widgets, canExpand, setWidgetSize]);
@@ -814,16 +859,18 @@ const WidgetContainer = ({
   useEffect(() => {
     if (!isAnyExpanded) return undefined;
     const onKey = (e) => {
-      if (e.key === 'Escape') setWidgetSize(null, 'normal');
+      if (e.key !== 'Escape') return;
+      if (expandedRef.current?.mode === 'anchored') dismissAnchored();
+      else setWidgetSize(null, 'normal');
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [isAnyExpanded, setWidgetSize]);
+  }, [isAnyExpanded, setWidgetSize, dismissAnchored]);
 
   // Auto-return: back to normal after this long with no touch, anywhere,
   // including inside plugin frames (which report their touches).
   useEffect(() => {
-    if (!isOpenPhase || !expandIdleMs) return undefined;
+    if (!isOpenPhase || !expandIdleMs || expanded?.mode === 'anchored') return undefined;
     let timer = null;
     const arm = () => {
       clearTimeout(timer);
@@ -1110,7 +1157,9 @@ const WidgetContainer = ({
         <Box
           className={`expand-backdrop ${expanded.phase === 'open' ? 'shown' : ''}`}
           aria-hidden="true"
-          onClick={() => setWidgetSize(null, 'normal')}
+          onClick={() => (expanded.mode === 'anchored'
+            ? dismissAnchored()
+            : setWidgetSize(null, 'normal'))}
           sx={{
             position: 'fixed',
             inset: 0,
@@ -1163,7 +1212,12 @@ const WidgetContainer = ({
             // rectangle the setting is meant to remove. The selection border stays.
             const restingShadow = widget.transparent ? 'none' : 'var(--hg-frame-shadow)';
             const expandable = canExpand(widget);
-            const expandState = expandable && expanded?.id === widget.id ? expanded : null;
+            // An anchored popover presents through this same machinery
+            // but answers to its manifest declaration, not the display's
+            // expand setting.
+            const expandState = expanded?.id === widget.id
+              && (expandable || expanded.mode === 'anchored') ? expanded : null;
+            const anchoredOpen = expandState?.mode === 'anchored';
             const widgetExpandSize = expandState && (expandState.phase === 'from' || expandState.phase === 'open')
               ? expandState.size
               : 'normal';
@@ -1172,7 +1226,17 @@ const WidgetContainer = ({
             // about to grow or shrinking back, the top half or whole page
             // while open.
             let expandRect = null;
-            if (expandState && expandState.phase === 'open') {
+            if (expandState && expandState.phase === 'open' && anchoredOpen && expandState.home) {
+              expandRect = anchoredRect(
+                {
+                  top: expandState.home.top - window.scrollY,
+                  left: expandState.home.left - window.scrollX,
+                  width: expandState.home.width,
+                  height: expandState.home.height,
+                },
+                { ...viewport, gap: gridMetrics.gap },
+              );
+            } else if (expandState && expandState.phase === 'open') {
               expandRect = expandedRect(expandState.size, { ...viewport, gap: gridMetrics.gap });
             } else if (expandState && expandState.home && (expandState.phase === 'from' || expandState.phase === 'closing')) {
               expandRect = {
@@ -1185,7 +1249,8 @@ const WidgetContainer = ({
             const settling = expandState?.phase === 'settle';
             // The expand buttons: in button mode, for a while after a touch;
             // in either mode, always while the widget is expanded.
-            const expandButtonsVisible = expandable && (isExpanded || (expandMethod === 'button' && expandButtonsShown));
+            const expandButtonsVisible = (expandable || anchoredOpen)
+              && (isExpanded || (expandMethod === 'button' && expandButtonsShown));
             const currentLayout = layout.find(l => l.i === widget.id);
             const fallbackLayout = {
               i: widget.id,
@@ -1329,7 +1394,7 @@ const WidgetContainer = ({
                 }}
               >
                 <FrameOrnaments />
-                {expandable && (
+                {(expandable || anchoredOpen) && (
                   <Box
                     className="expand-controls"
                     sx={{
@@ -1351,7 +1416,7 @@ const WidgetContainer = ({
                       icon: <OpenInFull />,
                       onClick: () => setWidgetSize(widget.id, 'half'),
                     })}
-                    {widgetExpandSize === 'half' && renderExpandButton({
+                    {widgetExpandSize === 'half' && !anchoredOpen && renderExpandButton({
                       label: t('expand.fullPage'),
                       icon: <Fullscreen />,
                       onClick: () => setWidgetSize(widget.id, 'full'),
@@ -1359,7 +1424,9 @@ const WidgetContainer = ({
                     {isExpanded && renderExpandButton({
                       label: t('expand.shrink'),
                       icon: <CloseFullscreen />,
-                      onClick: () => setWidgetSize(widget.id, 'normal'),
+                      onClick: () => (anchoredOpen
+                        ? dismissAnchored()
+                        : setWidgetSize(widget.id, 'normal')),
                     })}
                   </Box>
                 )}

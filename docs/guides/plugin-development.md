@@ -247,6 +247,7 @@ serving your widget, and the SDK picks it up — you never pass your own id.
 | `size` | — | `{ "width", "height", "minWidth", "minHeight" }` in dashboard grid squares (12 columns across): the size the plugin starts at when placed (otherwise 6 × 4) and the smallest it may be resized to (otherwise 2 × 2). Each is optional; widths 1–12, heights 1–24, and a size no smaller than its minimum. |
 | `homeAssistant` | — | `{ "entities": [...], "control": true }`: the Home Assistant entities the plugin may read and operate (see §5a). |
 | `notify` | — | `true` to send notifications to the household's phones with `HomeGlow.notify` (see "Sending a notification" in §5). Without it, sends are 403. |
+| `popover` | — | `{}` (or `{ "place": "anchored" }`): the plugin may grow in place from its grid spot with `HomeGlow.attention('normal')` on displays it's assigned to; `{ "place": "bottom" }` / `"top"` opens a quiet half-screen sheet instead (see "Taking over the wall" in §5). Loud/full still needs a takeover rule. An unknown key inside `popover` rejects the upload. Not the same as `expand`: that is a person expanding your widget; a popover is your plugin opening itself, though it rides the same grow-in-place machinery. |
 | `permissions` | — | What the plugin asks an admin to switch on: `["microphone"]` is the only one so far (see "Hearing speech" in §5). Asking grants nothing; an unknown name rejects the upload. |
 
 Keys not listed here are **ignored**, not rejected — so a misspelled field fails
@@ -533,19 +534,57 @@ how important it is, and which half of the screen it covers. HomeGlow shows
 your plugin there, over whatever tab is open, and hands the screen back when
 the entity changes back.
 
-While it's showing, your plugin can raise it or close it:
+Your plugin can also open its sheet itself, and raise or close it while
+it's showing:
 
 ```js
 if (typeof HomeGlow.attention === 'function') {
+  HomeGlow.attention('normal', { size: 'half' }); // open quietly (a list tapped open)
   HomeGlow.attention('urgent');               // food at target: fills the screen, wakes it, chimes
   HomeGlow.attention('high');                 // back to its usual size
   HomeGlow.attention('urgent', { size: 'half' }); // urgent, but keep to its half
-  HomeGlow.attention(null);                   // done: close the takeover, like its ✕
+  HomeGlow.attention(null);                   // done: close the sheet, like its ✕
 }
 ```
 
-- **Only with a rule.** A plugin no takeover rule names can't take the screen;
-  the call does nothing.
+- **Declare a popover for quiet opens.** Add `"popover": {}` to your
+  manifest, and a `normal` ask grows your widget in place — same width,
+  downward from its grid spot (upward near the dock), the same frame so
+  nothing reloads — on displays you're assigned to: no rule needed, no
+  chime, no screen wake. A tap outside it, its shrink button or Escape
+  puts it back, and `onExpand` reports `'half'` while grown and
+  `'normal'` however it closed. Declare `{ "place": "bottom" }` (or
+  `"top"`) instead for a half-screen sheet; that shows a second copy of
+  your plugin, so hand state over through storage. Asking `high` buys a
+  declared popover nothing: it is clamped to `normal` and to its place
+  (`{ size: 'full' }` included), and `urgent` does nothing without a
+  rule. The host can't tell a tap from a timer, so a declared popover is
+  capped: one shows at a time (a newer ask replaces an older one still
+  waiting), it closes itself after five minutes *on screen*, and past
+  ten minutes on screen in any rolling fifteen a stretch closes once
+  it has had a minute — closing and re-asking doesn't reset the
+  count, and time spent waiting, preempted by an urgent sheet, or
+  hidden while the display sleeps doesn't count. The budget never
+  refuses a fresh ask, though: a tap always opens something, because
+  the host can't tell a tap from a timer and a dead button is worse.
+  The caps are tap-friendly on purpose: an auto-close
+  earns no lockout, and if someone closes your popover,
+  asking again reopens it — only reopening within two seconds of the
+  ✕, or opening a fifth time within fifteen seconds, pauses your
+  popover for two seconds, so don't ask on every update. While a mode is pinned only urgent sheets
+  show, and a declared ask made then is dropped rather than queued. If
+  a takeover rule also names your plugin, the two compose: quiet asks
+  ride this declaration (place, clamp and caps included), while
+  `urgent` asks — and the rule while its condition is live — ride the
+  rule. So one plugin can ring full-screen through its rule and still
+  grow in place when someone taps its call log open.
+- **Loud needs a rule.** `urgent`, full-screen, chime and wake are the
+  household's to grant, through a takeover rule naming your plugin. A
+  quiet ask from a plugin with a rule but no declaration keeps to the
+  rule's half (the whole screen with `{ size: 'full' }`).
+- **Close it yourself.** Close your popover when the person is done, or
+  after an idle minute, so it doesn't sit over the board; the five
+  minutes is a backstop, not a target.
 - **Your size follows.** `HomeGlow.onExpand()` reports `'half'` or `'full'`
   while you're taking over, so you can show more.
 - **Urgent is loud.** It wakes a dimmed screen and chimes. Keep it for the
@@ -649,7 +688,10 @@ if (typeof HomeGlow.onExpand === 'function') {
 `onExpand` calls you at once with the current size, then on every change, and
 returns an unsubscribe function; `HomeGlow.expandSize` has the current size.
 A plugin whose own double-tap or drag would fight with expanding sets
-`"expand": false` in its manifest, and is never expanded.
+`"expand": false` in its manifest, and is never expanded. Expanding is
+the person's gesture, hosted by the display; it is not a way for your
+plugin to open itself — that is a declared `popover` (see "Taking over
+the wall" above), and the two don't interact.
 
 ### In a Stack: sideways flicks
 

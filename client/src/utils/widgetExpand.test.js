@@ -6,6 +6,7 @@ import {
   FRAME_DOUBLE_TAP_MESSAGE_TYPE,
   FRAME_EXPAND_MESSAGE_TYPE,
   acceptFrameExpandMessage,
+  anchoredRect,
   buildFrameExpandMessage,
   createDoubleTapDetector,
   expandIdleTimeoutMs,
@@ -159,5 +160,39 @@ describe('plugin frames', () => {
     expect(frameExpandSetting(true, 'button')).toBe('button');
     expect(frameExpandSetting(true, undefined)).toBe('doubleTap');
     expect(frameExpandSetting(false, 'button')).toBe(false);
+  });
+});
+
+describe('anchoredRect (popover grows in place)', () => {
+  const page = { width: 1600, height: 1000, gap: 16 };
+  it('keeps the widget width and left edge, growing downward', () => {
+    const home = { top: 200, left: 800, width: 760, height: 180 };
+    const rect = anchoredRect(home, page);
+    expect(rect).toMatchObject({ top: 200, left: 800, width: 760, direction: 'down' });
+    expect(rect.height).toBe(580);
+    expect(rect.top + rect.height).toBeLessThanOrEqual(1000 - 92);
+  });
+  it('grows upward near the dock, keeping its bottom edge', () => {
+    const home = { top: 700, left: 100, width: 760, height: 180 };
+    const rect = anchoredRect(home, page);
+    expect(rect.direction).toBe('up');
+    expect(rect.top + rect.height).toBe(880);
+    expect(rect.top).toBeGreaterThanOrEqual(16);
+  });
+  it('widens a narrow widget a little, centered and kept on the page', () => {
+    const rect = anchoredRect({ top: 100, left: 1400, width: 180, height: 180 }, page);
+    expect(rect.width).toBe(480);
+    expect(rect.left + rect.width).toBeLessThanOrEqual(1600 - 16);
+    const leftEdge = anchoredRect({ top: 100, left: 16, width: 180, height: 180 }, page);
+    expect(leftEdge.left).toBe(16);
+  });
+  it('never shrinks a tall widget, and fits a small page', () => {
+    const tall = anchoredRect({ top: 16, left: 16, width: 760, height: 700 }, page);
+    expect(tall.height).toBeGreaterThanOrEqual(700);
+    const small = anchoredRect({ top: 300, left: 10, width: 380, height: 120 },
+      { width: 400, height: 700, gap: 12 });
+    expect(small.left).toBeGreaterThanOrEqual(12);
+    expect(small.left + small.width).toBeLessThanOrEqual(388);
+    expect(small.top + small.height).toBeLessThanOrEqual(700 - 92 + 120);
   });
 });
